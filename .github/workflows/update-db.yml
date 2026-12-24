@@ -1,0 +1,32 @@
+name: Update Pokemon GO DB
+
+on:
+  schedule:
+    - cron: "0 18 * * 0" # 매주 일요일(KST 월요일 03:00) 자동 갱신
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build-db:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run DB builder
+        run: python3 build_pokemon_db.py
+
+      - name: Commit updated pokemon_db.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add pokemon_db.json
+          git diff --staged --quiet || git commit -m "chore: update pokemon_db.json"
+          git push
