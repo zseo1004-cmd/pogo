@@ -1,10 +1,4 @@
 #!/usr/bin/env python3
-"""
-포켓몬 GO 박스 정리기 DB 자동 빌더 (clean-v1)
-- PokéAPI: 1~1025 한글 종명, 리전폼(알로라/가라르/히스이/팔데아), 속성(타입), 진화체인
-- PvPoke: gamemaster.json + rankings(1500/2500/10000) 기술/티어 수집
-- 레거시 기술 판별 + 레거시 제외 차선책 추천 기술 산출
-"""
 import json
 import re
 import time
@@ -16,8 +10,7 @@ from pathlib import Path
 DB_PATH = Path("pokemon_db.json")
 OVERRIDES_PATH = Path("raid_overrides.json")
 MOVE_CACHE_PATH = Path("move_ko_cache.json")
-
-HEADERS = {"User-Agent": "Mozilla/5.0 (pogo-box-organizer-clean-v1)"}
+HEADERS = {"User-Agent": "Mozilla/5.0 (pogo-box-organizer-clean-v2)"}
 
 TYPE_KO = {
     "normal": "노말", "fighting": "격투", "flying": "비행", "poison": "독",
@@ -28,18 +21,10 @@ TYPE_KO = {
 }
 
 REGION_SUFFIX_KO = {
-    "alola": "알로라",
-    "galar": "가라르",
-    "hisui": "히스이",
-    "paldea": "팔데아",
+    "alola": "알로라", "galar": "가라르", "hisui": "히스이", "paldea": "팔데아",
 }
 
-LEGACY_KEYWORDS = (
-    "BLAST_BURN", "HYDRO_CANNON", "FRENZY_PLANT", "METEOR_MASH", "AURA_WHEEL",
-    "SHADOW_FORCE", "ROAR_OF_TIME", "SPACIAL_REND", "PSYSTRIKE", "SACRED_SWORD",
-    "AEROBLAST", "EARTH_POWER", "PRECIPICE_BLADES", "ORIGIN_PULSE", "DRAGON_ASCENT",
-    "SHADOW_BONE", "LEGACY", "EXCLUSIVE", "EVENT", "COMMUNITY",
-)
+KNOWN_LEGACY_MOVES = {'AEROBLAST', 'AURA_WHEEL', 'BLAST_BURN', 'BODY_SLAM', 'COUNTER', 'DARK_PULSE', 'DISCHARGE', 'DOOM_DESIRE', 'DRACO_METEOR', 'DRAGON_ASCENT', 'DYNAMIC_PUNCH', 'EARTH_POWER', 'FREEZE_SHOCK', 'FRENZY_PLANT', 'FUSION_BOLT', 'FUSION_FLARE', 'HEX', 'HYDRO_CANNON', 'HYDRO_PUMP', 'ICE_BEAM', 'ICE_BURN', 'ICY_WIND', 'KARATE_CHOP', 'LEAF_BLADE', 'METEOR_MASH', 'MUD_SHOT', 'MYSTICAL_FIRE', 'OBLIVION_WING', 'ORIGIN_PULSE', 'OUTRAGE', 'PRECIPICE_BLADES', 'PSYSTRIKE', 'ROAR_OF_TIME', 'ROCK_SLIDE', 'ROCK_WRECKER', 'SACRED_SWORD', 'SEED_BOMB', 'SHADOW_BALL', 'SHADOW_BONE', 'SHADOW_CLAW', 'SHADOW_FORCE', 'SPACIAL_REND', 'THUNDERBOLT', 'THUNDER_SHOCK', 'WATERFALL', 'WATER_SHURIKEN'}
 
 
 def fetch_json(url, retries=3, timeout=25):
@@ -79,31 +64,29 @@ def save_move_cache(cache):
 def fetch_move_ko(move_id):
     slug = str(move_id or "").lower().replace("_", "-")
     data = fetch_json(f"https://pokeapi.co/api/v2/move/{slug}/", retries=2, timeout=15)
-    if not data:
-        return None
-    for n in data.get("names") or []:
-        if (n.get("language") or {}).get("name") == "ko":
-            return n.get("name")
+    if data:
+        for n in data.get("names") or []:
+            if (n.get("language") or {}).get("name") == "ko":
+                return n.get("name")
     return None
 
 
 def translate_moves_ko(move_ids, cache):
-    unique = []
+    unique = [mid for mid in move_ids if mid and norm_key(mid) not in cache]
     seen = set()
-    for mid in move_ids:
+    to_fetch = []
+    for mid in unique:
         k = norm_key(mid)
-        if not k or k in seen:
-            continue
-        seen.add(k)
-        if k not in cache:
-            unique.append((k, mid))
-    if unique:
+        if k not in seen:
+            seen.add(k)
+            to_fetch.append((k, mid))
+    if to_fetch:
         def _work(pair):
             k, mid = pair
             ko = fetch_move_ko(mid)
             return k, (ko or str(mid).replace("_", " ").title())
         with ThreadPoolExecutor(max_workers=8) as ex:
-            for k, val in ex.map(_work, unique):
+            for k, val in ex.map(_work, to_fetch):
                 cache[k] = val
     return {mid: cache.get(norm_key(mid), str(mid)) for mid in move_ids if mid}
 
@@ -139,7 +122,7 @@ def infer_variety_ko_name(base_ko, slug, is_default):
     if is_default:
         return base_ko
     s = str(slug or "").lower()
-    if any(skip in s for skip in ("-mega", "-gmax", "-totem", "-cap", "-cosplay", "-starter", "-busted", "-gulping", "-gorging")):
+    if any(k in s for k in ("-mega", "-gmax", "-totem", "-cap", "-busted")):
         return None
     for eng, ko_reg in REGION_SUFFIX_KO.items():
         if s.endswith(f"-{eng}") or f"-{eng}-" in s:
@@ -181,24 +164,16 @@ def fetch_species_and_varieties(dex):
         pve_power = (atk ** 1.15) * (defense ** 0.35) * (hp ** 0.35)
 
         out.append({
-            "dex": dex,
-            "ko_name": ko_name,
-            "en_species": en_species,
-            "poke_slug": slug,
-            "is_default": is_default,
-            "evo_from_en": evo_from_en,
-            "types_en": types_en,
-            "types_ko": types_ko,
-            "region_ko": region_ko,
-            "pve_power": pve_power,
-            "go_released": True,
+            "dex": dex, "ko_name": ko_name, "en_species": en_species, "poke_slug": slug,
+            "is_default": is_default, "evo_from_en": evo_from_en, "types_en": types_en,
+            "types_ko": types_ko, "region_ko": region_ko, "pve_power": pve_power, "go_released": True,
         })
     return out
 
 
 def is_legacy_move(move_id, moves_meta):
     s = str(move_id or "").upper()
-    if any(k in s for k in LEGACY_KEYWORDS):
+    if s in KNOWN_LEGACY_MOVES:
         return True
     meta = moves_meta.get(move_id) or {}
     tags = [str(x).upper() for x in (meta.get("tags") or [])]
@@ -270,7 +245,6 @@ def load_gamemaster():
             break
     if not gm:
         return poke_moves, moves_meta
-
     if isinstance(gm, dict):
         for m in gm.get("moves") or []:
             if m.get("moveId"):
@@ -335,7 +309,6 @@ def main():
             poke_entries.extend(fut.result() or [])
 
     poke_entries.sort(key=lambda r: (r["dex"], 0 if r["is_default"] else 1, r["ko_name"]))
-
     en_default_ko, en_region_ko = {}, {}
     for r in poke_entries:
         if r["is_default"]:
@@ -407,41 +380,34 @@ def main():
         )
         keep_count = 6 if tier == "S" else (3 if tier == "A" else (2 if tier == "B" else 1))
 
+        evo_before = []
+        for p, c in pre_evo.items():
+            children = c if isinstance(c, list) else [c]
+            if ko_name in children:
+                evo_before.append(p)
+        evo_after = pre_evo.get(ko_name, [])
+        if isinstance(evo_after, str):
+            evo_after = [evo_after]
+
         tiers.append({
-            "dex": dex,
-            "name": ko_name,
-            "formLabel": form_label_from_name(ko_name),
-            "region": info["region_ko"],
-            "tier": tier,
-            "role": role,
-            "keepCount": keep_count,
-            "stardust": 0,
-            "fast": fast or "-",
-            "charged": charged or "-",
-            "altCharged": alt_charged or "-",
-            "fallbackFast": mv["fallbackFast"],
-            "fallbackCharged": mv["fallbackCharged"],
-            "isLegacy": mv["isLegacy"],
-            "legacyMoves": mv["legacyMoves"],
-            "types": info["types_ko"],
-            "goReleased": True,
-            "raidTier": raid_tier,
-            "pvpTier": pvp_tier,
-            "pveScore": round(pve_score, 1),
-            "pvpScore": round(pvp_score, 1),
-            "note": (f"레거시 포함 · 차선책: {mv['fallbackFast']} / {mv['fallbackCharged']}" if mv["isLegacy"] else ""),
+            "dex": dex, "name": ko_name, "formLabel": form_label_from_name(ko_name),
+            "region": info["region_ko"], "tier": tier, "role": role, "keepCount": keep_count,
+            "stardust": 0, "fast": fast or "-", "charged": charged or "-", "altCharged": alt_charged or "-",
+            "fallbackFast": mv["fallbackFast"], "fallbackCharged": mv["fallbackCharged"],
+            "isLegacy": mv["isLegacy"], "legacyMoves": mv["legacyMoves"],
+            "types": info["types_ko"], "goReleased": True, "raidTier": raid_tier, "pvpTier": pvp_tier,
+            "pveScore": round(pve_score, 1), "pvpScore": round(pvp_score, 1),
+            "evoBefore": evo_before, "evoAfter": evo_after,
         })
 
     out = {
-        "version": "clean-v1",
+        "version": "clean-v2-full",
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "count": len(tiers),
-        "preEvoMap": pre_evo,
-        "tiers": tiers,
+        "count": len(tiers), "preEvoMap": pre_evo, "tiers": tiers,
     }
     DB_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     save_move_cache(move_cache)
-    print(f"[DONE] GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)} | Saved {DB_PATH}: {len(tiers)} entries")
+    print(f"[DONE] Saved Clean-v2: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
 
 
 if __name__ == "__main__":
