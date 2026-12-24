@@ -1,0 +1,3021 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="포고 박스 정리기" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>포고 박스 정리기 - Pokémon GO Box Organizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    body.modal-open {
+      overflow: hidden;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col font-sans transition-colors duration-200">
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] hidden pointer-events-none">
+    <div class="bg-slate-900/95 dark:bg-white/95 text-white dark:text-slate-900 px-4 py-2.5 rounded-full shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap max-w-[92vw] truncate">
+      <span id="toast-icon">✅</span>
+      <span id="toast-msg" class="truncate">알림</span>
+    </div>
+  </div>
+
+  <!-- 숨겨진 OCR 이미지 파일 선택기 -->
+  <input id="ocr-file-input" type="file" accept="image/*" class="hidden" />
+
+  <!-- 상단 헤더 & 멀티 계정 전환 바 -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold shadow-sm shrink-0 text-sm">
+          PG
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">포고 박스 정리기</h1>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+            모래보너스 · 용도배지 · OCR · <span id="header-db-date">2026-12-23</span>
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="toggleTheme()" title="다크/라이트 모드 전환"
+          class="w-9 h-9 flex items-center justify-center text-sm rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition">
+          <span id="theme-icon">🌓</span>
+        </button>
+        <button type="button" onclick="exportBoxCSV()"
+          class="px-3 py-2 text-xs font-semibold rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900/40 dark:text-emerald-300 transition">
+          CSV 저장
+        </button>
+      </div>
+    </div>
+
+    <!-- 계정 전환 바 -->
+    <div class="max-w-3xl mx-auto px-4 pb-2.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <div id="account-bar" class="flex items-center gap-1.5 shrink-0"></div>
+      <button type="button" onclick="openAccountModal('add')"
+        class="px-2.5 py-1 rounded-full text-xs font-semibold border border-dashed border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-blue-500 hover:text-blue-600 shrink-0 transition">
+        + 추가
+      </button>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 pb-24 space-y-4">
+
+    <!-- 데스크톱 탭 -->
+    <nav class="hidden sm:flex gap-1 bg-slate-200/70 dark:bg-slate-900 p-1 rounded-2xl border border-slate-200 dark:border-slate-800">
+      <button type="button" data-tab="box" class="tab-btn flex-1 py-2 text-xs font-bold rounded-xl transition flex items-center justify-center gap-1">
+        내 가방 <span id="tab-badge-box" class="px-1.5 py-0.5 rounded-full text-[10px] bg-black/10 dark:bg-white/20">0</span>
+      </button>
+      <button type="button" data-tab="catch" class="tab-btn flex-1 py-2 text-xs font-bold rounded-xl transition">포획 체크</button>
+      <button type="button" data-tab="filter" class="tab-btn flex-1 py-2 text-xs font-bold rounded-xl transition">필터 코드</button>
+      <button type="button" data-tab="tier" class="tab-btn flex-1 py-2 text-xs font-bold rounded-xl transition">티어 / 백업</button>
+    </nav>
+
+    <!-- ==================== TAB 1: 내 가방 ==================== -->
+    <section id="tab-box" class="tab-panel space-y-4">
+
+      <!-- 요약 통계 -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">전체 (<span id="stat-account-name">본계정</span>)</div>
+          <div id="stat-total" class="text-xl font-bold mt-0.5">0</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-emerald-200/80 dark:border-emerald-900/60 shadow-sm">
+          <div class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">필수 킵/잠금</div>
+          <div id="stat-keep" class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">0</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-sky-200/80 dark:border-sky-900/60 shadow-sm">
+          <div class="text-[11px] font-medium text-sky-600 dark:text-sky-400">도감/수집용</div>
+          <div id="stat-collect" class="text-xl font-bold text-sky-600 dark:text-sky-400 mt-0.5">0</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-rose-200/80 dark:border-rose-900/60 shadow-sm">
+          <div class="text-[11px] font-medium text-rose-600 dark:text-rose-400">정리/박사행</div>
+          <div id="stat-transfer" class="text-xl font-bold text-rose-600 dark:text-rose-400 mt-0.5">0</div>
+        </div>
+      </div>
+
+      <!-- 빠른 입력 카드 -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+            포켓몬 등록
+          </h2>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="triggerOCRPicker()"
+              class="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition flex items-center gap-1">
+              📷 스크린샷 OCR
+            </button>
+            <button type="button" id="toggle-bulk-btn" onclick="toggleBulkSection()"
+              class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              일괄 붙여넣기
+            </button>
+          </div>
+        </div>
+
+        <!-- 단건 빠른 입력 -->
+        <form id="single-form" class="space-y-3">
+          <div class="space-y-1.5">
+            <!-- 리전폼(지방) 선택 칩 -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <span class="text-[11px] font-semibold text-slate-400 shrink-0 mr-0.5">폼:</span>
+              <button type="button" data-region="" class="in-region-btn px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">일반</button>
+              <button type="button" data-region="알로라" class="in-region-btn px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">알로라</button>
+              <button type="button" data-region="가라르" class="in-region-btn px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">가라르</button>
+              <button type="button" data-region="히스이" class="in-region-btn px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">히스이</button>
+              <button type="button" data-region="팔데아" class="in-region-btn px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">팔데아</button>
+            </div>
+
+            <!-- 이름 입력창 -->
+            <input id="in-name" type="text" autocomplete="off" required placeholder="포켓몬 이름 입력 (예: 몰드류, 다부니, 나인테일)"
+              class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+
+            <!-- 커스텀 자동완성 칩 -->
+            <div id="in-autocomplete-chips" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5 pb-0.5"></div>
+            <div id="in-tier-preview" class="text-[11px] text-blue-600 dark:text-blue-400 min-h-[16px] flex flex-wrap items-center gap-1"></div>
+          </div>
+
+          <!-- 공/방/체 + CP -->
+          <div class="grid grid-cols-4 gap-2">
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-1 text-center">공격</label>
+              <input id="in-atk" type="number" min="0" max="15" value="15" required
+                class="w-full px-2 py-2 text-center text-sm font-bold rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-1 text-center">방어</label>
+              <input id="in-def" type="number" min="0" max="15" value="15" required
+                class="w-full px-2 py-2 text-center text-sm font-bold rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-1 text-center">HP</label>
+              <input id="in-hp" type="number" min="0" max="15" value="15" required
+                class="w-full px-2 py-2 text-center text-sm font-bold rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-500 mb-1 text-center">CP(선택)</label>
+              <input id="in-cp" type="number" min="10" max="9999" placeholder="-"
+                class="w-full px-2 py-2 text-center text-sm font-bold rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <!-- 토글 체크박스 -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap gap-1.5">
+              <label class="cursor-pointer select-none">
+                <input id="in-shadow" type="checkbox" class="peer sr-only" />
+                <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 peer-checked:bg-purple-600 peer-checked:text-white peer-checked:border-purple-600 transition">그림자</span>
+              </label>
+              <label class="cursor-pointer select-none">
+                <input id="in-shiny" type="checkbox" class="peer sr-only" />
+                <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 peer-checked:bg-amber-500 peer-checked:text-white peer-checked:border-amber-500 transition">✨ 이로치</span>
+              </label>
+              <label class="cursor-pointer select-none">
+                <input id="in-xxl" type="checkbox" class="peer sr-only" />
+                <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 peer-checked:bg-sky-600 peer-checked:text-white peer-checked:border-sky-600 transition">XXL</span>
+              </label>
+            </div>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition shrink-0">
+              등록
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-400 dark:text-slate-500">팁: PC에서 스크린샷 복사 후 <code>Ctrl+V</code>로 바로 OCR 검수 팝업을 열 수 있습니다.</p>
+        </form>
+
+        <!-- 일괄 붙여넣기 입력 (접이식) -->
+        <div id="bulk-section" class="hidden pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            한 줄에 한 마리씩 입력: <code>몰드류 15 14 15 그림자</code>, <code>나인테일(알로라) 0 15 15</code>, <code>메더(가라르) 1 15 14</code>
+          </p>
+          <textarea id="bulk-input" rows="4" placeholder="몰드류 15 14 15 그림자
+나인테일(알로라) 0 15 15
+메더(가라르) 1 15 14
+다부니 12 14 15"
+            class="w-full p-3 text-xs rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono leading-relaxed"></textarea>
+          <button type="button" onclick="parseBulkInput()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            일괄 등록
+          </button>
+        </div>
+      </div>
+
+      <!-- 빠른 작업 버튼 -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick="copyDynamicFilter('transfer')"
+          class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs font-semibold hover:bg-rose-100 transition">
+          정리 추천 필터 복사
+        </button>
+        <button type="button" onclick="copyDynamicFilter('keep')"
+          class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-100 transition">
+          킵 필터 복사
+        </button>
+        <button type="button" onclick="copyText(FILTER_CODES.pvp, 'PvP용 필터 코드를 복사했습니다!')"
+          class="px-3 py-1.5 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-300 text-xs font-semibold hover:bg-blue-100 transition">
+          PvP용 필터 복사
+        </button>
+        <button type="button" onclick="openClearModal()"
+          class="ml-auto px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-rose-600 dark:text-rose-400 text-xs font-semibold hover:bg-rose-50 transition">
+          비우기
+        </button>
+      </div>
+
+      <!-- 검색창 & 상태 필터 -->
+      <div class="space-y-2">
+        <div class="relative">
+          <input id="box-search" type="text" placeholder="내 가방 검색 (이름, 리전폼, 진화형, 용도)"
+            class="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </div>
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button type="button" data-status="all" class="status-chip px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 border transition">전체</button>
+          <button type="button" data-status="KEEP" class="status-chip px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 border transition">필수 육성(킵)</button>
+          <button type="button" data-status="LOCKED" class="status-chip px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 border transition">강제 킵(잠금)</button>
+          <button type="button" data-status="COLLECT" class="status-chip px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 border transition">도감/수집용</button>
+          <button type="button" data-status="STARDUST" class="status-chip px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 border transition">💎 모래보너스</button>
+          <button type="button" data-status="OVER_LIMIT" class="status-chip px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 border transition">중복 초과</button>
+          <button type="button" data-status="TRANSFER" class="status-chip px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 border transition">박사행</button>
+        </div>
+      </div>
+
+      <!-- 포켓몬 카드 목록 -->
+      <div id="box-list" class="space-y-2.5"></div>
+
+      <!-- 비어 있을 때 -->
+      <div id="box-empty" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-8 text-center border border-dashed border-slate-300 dark:border-slate-700">
+        <div class="text-3xl mb-2">📦</div>
+        <p class="text-sm font-bold text-slate-700 dark:text-slate-200">표시할 포켓몬이 없습니다</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">위 입력창에서 등록하거나 스크린샷 OCR/샘플 데이터를 불러와 보세요.</p>
+        <button type="button" onclick="loadSampleData()" class="mt-4 px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700">
+          샘플 6마리 불러오기
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 포획 체크 ==================== -->
+    <section id="tab-catch" class="tab-panel hidden space-y-3">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+        <div>
+          <h2 class="text-sm font-bold">포획 체크 (잡을까 말까 빠른 검색)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">진화 전 이름, 용도 배지, 모래보너스(500~2,100) 여부를 바로 확인하세요.</p>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <span class="text-[11px] font-semibold text-slate-400 shrink-0 mr-0.5">폼:</span>
+          <button type="button" data-region="" class="catch-region-btn px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">일반</button>
+          <button type="button" data-region="알로라" class="catch-region-btn px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">알로라</button>
+          <button type="button" data-region="가라르" class="catch-region-btn px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">가라르</button>
+          <button type="button" data-region="히스이" class="catch-region-btn px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">히스이</button>
+          <button type="button" data-region="팔데아" class="catch-region-btn px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">팔데아</button>
+        </div>
+
+        <input id="catch-search" type="text" autocomplete="off" placeholder="이름 입력 (예: 눈쓰개, 다부니, 셀러, 나인테일, 메더)"
+          class="w-full px-3.5 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <div id="catch-autocomplete-chips" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          <span class="text-[11px] text-slate-400 self-center">추천 검색:</span>
+          <button type="button" onclick="quickCatch('다부니', '')" class="px-2.5 py-1 rounded-full text-[11px] bg-amber-50 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800">💎 다부니</button>
+          <button type="button" onclick="quickCatch('셀러', '')" class="px-2.5 py-1 rounded-full text-[11px] bg-amber-50 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800">💎 셀러</button>
+          <button type="button" onclick="quickCatch('눈쓰개', '')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-900/40">눈쓰개</button>
+          <button type="button" onclick="quickCatch('두더류', '')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-900/40">두더류</button>
+          <button type="button" onclick="quickCatch('식스테일', '알로라')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-900/40">알로라 식스테일</button>
+          <button type="button" onclick="quickCatch('메더', '가라르')" class="px-2.5 py-1 rounded-full text-[11px] bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-blue-900/40">가라르 메더</button>
+        </div>
+      </div>
+
+      <div id="catch-result" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 3: 필터 코드 ==================== -->
+    <section id="tab-filter" class="tab-panel hidden space-y-3">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <h2 class="text-sm font-bold">포켓몬고 검색창 필터 코드 모음</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">복사 버튼을 눌러 포켓몬고 검색창에 바로 붙여넣으세요.</p>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold">1차 정리용 (잡몹 제외 필터)</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">즐겨찾기·태그·전설·환상·이로치·그림자·4성·XXL/XXS를 제외한 0~2성</p>
+          </div>
+          <button type="button" onclick="copyText(FILTER_CODES.cleanup, '1차 정리용 필터 복사 완료!')" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold shrink-0 hover:bg-blue-700">복사</button>
+        </div>
+        <code class="block text-[11px] bg-slate-100 dark:bg-slate-950 p-2.5 rounded-xl break-all font-mono">0*,1*,2*&amp;!즐겨찾기&amp;!#&amp;!전설&amp;!환상&amp;!색이 다른&amp;!그림자&amp;!울트라비스트&amp;!반짝반짝&amp;!4*&amp;!xxs&amp;!xxl</code>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold">PvP 저공격 고방체 개체 찾기</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">슈퍼·하이퍼리그 상위 랭크 후보 선별</p>
+          </div>
+          <button type="button" onclick="copyText(FILTER_CODES.pvp, 'PvP용 필터 복사 완료!')" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold shrink-0 hover:bg-blue-700">복사</button>
+        </div>
+        <code class="block text-[11px] bg-slate-100 dark:bg-slate-950 p-2.5 rounded-xl break-all font-mono">0-1공격&amp;3-4방어&amp;3-4HP</code>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-amber-200 dark:border-amber-900/60 shadow-sm space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-amber-700 dark:text-amber-400">💎 모래보너스 포켓몬 필터 (별조각용)</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">포획 시 기본 500~2,100 별의모래를 주는 24종 (리서치 적립 확인용)</p>
+          </div>
+          <button type="button" onclick="copyText(FILTER_CODES.stardust, '모래보너스 필터 복사 완료!')" class="px-3 py-1.5 rounded-lg bg-amber-500 text-white text-xs font-semibold shrink-0 hover:bg-amber-600">복사</button>
+        </div>
+        <code class="block text-[11px] bg-amber-50/70 dark:bg-slate-950 p-2.5 rounded-xl break-all font-mono">다부니,파르셀,셀러,치렁,페르시온,아쿠스타,비퀸,더스트나,나옹,별가사리,깜까미,세꿀버리,깨봉이,파라섹트,버섯모,뽀록나,마셰이드,파라스,딜리버드,버섯꼬,깜놀버슬,자마슈</code>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-emerald-200 dark:border-emerald-900/60 shadow-sm space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-emerald-700 dark:text-emerald-400">현재 계정 킵(육성/잠금) 이름 모음</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">필수 육성(킵)·강제 킵(잠금) 포켓몬 자동 생성</p>
+          </div>
+          <button type="button" onclick="copyDynamicFilter('keep')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold shrink-0 hover:bg-emerald-700">복사</button>
+        </div>
+        <code id="dyn-keep-code" class="block text-[11px] bg-emerald-50/70 dark:bg-slate-950 p-2.5 rounded-xl break-all font-mono">등록된 킵 대상이 없습니다.</code>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-rose-200 dark:border-rose-900/60 shadow-sm space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-rose-600 dark:text-rose-400">현재 계정 정리 추천 이름 모음</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">중복 초과·박사행으로 분류된 포켓몬 자동 생성</p>
+          </div>
+          <button type="button" onclick="copyDynamicFilter('transfer')" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold shrink-0 hover:bg-rose-700">복사</button>
+        </div>
+        <code id="dyn-transfer-code" class="block text-[11px] bg-rose-50/70 dark:bg-slate-950 p-2.5 rounded-xl break-all font-mono">등록된 정리 대상이 없습니다.</code>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: 티어 / 백업 ==================== -->
+    <section id="tab-tier" class="tab-panel hidden space-y-3">
+      <div class="bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/70 rounded-2xl px-4 py-3 flex items-center justify-between gap-2">
+        <div>
+          <div class="text-xs font-bold text-blue-900 dark:text-blue-200">티어 DB 기준일: <span id="tier-db-date">2026-12-23</span> (<span id="tier-db-count">0</span>종 · 진화매핑 <span id="preevo-count">0</span>개)</div>
+          <div class="text-[11px] text-blue-700 dark:text-blue-300">내 가방 DB와 티어 DB가 완전히 분리 저장됩니다.</div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-1.5 shrink-0">
+          <button type="button" id="btn-sync-pokeapi" onclick="syncAllPokemonFromPokeAPI()" class="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-semibold hover:bg-blue-700 transition">
+            1~1025 도감 동기화
+          </button>
+          <button type="button" onclick="resetDefaultTierDB()" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-700 text-[11px] font-semibold text-blue-700 dark:text-blue-300">
+            기본 DB 복구
+          </button>
+        </div>
+      </div>
+      <div id="pokeapi-sync-status" class="hidden bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800/70 rounded-xl px-3.5 py-2.5 text-[11px] text-indigo-900 dark:text-indigo-200">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <span id="pokeapi-sync-text" class="font-semibold">PokéAPI에서 1~1025종 한글명·타입 불러오는 중...</span>
+          <span id="pokeapi-sync-pct" class="font-bold">0%</span>
+        </div>
+        <div class="w-full h-2 bg-indigo-200/70 dark:bg-indigo-900 rounded-full overflow-hidden">
+          <div id="pokeapi-sync-bar" class="h-full bg-indigo-600 transition-all duration-150" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- 내 가방 DB 백업/복원 -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-emerald-200 dark:border-emerald-900/60 shadow-sm space-y-2">
+        <h3 class="text-sm font-bold text-emerald-700 dark:text-emerald-400">1. 내 가방 DB 백업 / 복원 (JSON)</h3>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400">모든 계정의 가방 데이터만 저장·복원합니다. 티어 DB는 영향받지 않습니다.</p>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" onclick="exportBoxesJSON()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700">내 가방 DB 백업</button>
+          <label class="px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold cursor-pointer hover:bg-emerald-100">
+            내 가방 DB 복원
+            <input type="file" accept=".json" class="hidden" onchange="importBoxesJSON(event)" />
+          </label>
+          <button type="button" onclick="exportBoxCSV()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200">현재 계정 CSV</button>
+          <button type="button" onclick="exportFullBackupJSON()" class="px-3 py-2 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-semibold hover:bg-slate-900">전체 통합 백업</button>
+        </div>
+      </div>
+
+      <!-- 티어 DB 병합(덧붙이기) / 덮어쓰기 -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-blue-200 dark:border-blue-900/60 shadow-sm space-y-3">
+        <div>
+          <h3 class="text-sm font-bold text-blue-700 dark:text-blue-400">2. 티어 DB 병합(덧붙이기) / 백업</h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">새 세대 JSON 파일을 올리거나 <strong>아래 창에 바로 붙여넣어</strong> 기존 티어 위에 덧붙이세요. (내 가방은 절대 지워지지 않습니다!)</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+          <button type="button" id="mode-merge-btn" onclick="setTierImportMode('merge')"
+            class="py-2 rounded-lg text-[11px] font-bold transition">
+            ➕ 기존 티어에 덧붙이기 (병합)
+          </button>
+          <button type="button" id="mode-replace-btn" onclick="setTierImportMode('replace')"
+            class="py-2 rounded-lg text-[11px] font-bold transition">
+            ♻️ 티어 DB 전체 덮어쓰기
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <label class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold cursor-pointer hover:bg-blue-700">
+            📂 JSON 파일 불러오기
+            <input type="file" accept=".json" class="hidden" onchange="importTierJSON(event)" />
+          </label>
+          <button type="button" onclick="exportTierJSON()" class="px-3 py-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-semibold hover:bg-blue-100">
+            💾 티어 DB 백업
+          </button>
+          <button type="button" onclick="openTierModal('')" class="px-3 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold">
+            + 신규 티어 추가
+          </button>
+        </div>
+
+        <!-- DB 무결성 점검/정리 버튼 -->
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="dedupeTierDB()"
+              class="px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-semibold hover:bg-amber-100 transition">
+              중복 티어 제거
+            </button>
+            <button type="button" onclick="normalizeRegionFormsDB()"
+              class="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-800 dark:text-indigo-300 text-xs font-semibold hover:bg-indigo-100 transition">
+              리전폼 표기 통일
+            </button>
+            <button type="button" onclick="checkMissingEvolutionsDB(false)"
+              class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              누락 진화체 검사
+            </button>
+            <button type="button" onclick="checkMissingEvolutionsDB(true)"
+              class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-100 transition">
+              누락 도감용(C) 추가
+            </button>
+          </div>
+          <pre id="tier-audit-report" class="hidden text-[11px] bg-slate-50 dark:bg-slate-950 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 whitespace-pre-wrap font-mono leading-relaxed"></pre>
+        </div>
+
+        <!-- JSON 텍스트 바로 붙여넣기 창 -->
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <label for="tier-paste-input" class="block text-[11px] font-bold text-slate-700 dark:text-slate-300">
+            📋 JSON 텍스트로 바로 덧붙이기 (파일 저장 없이 복사→붙여넣기)
+          </label>
+          <textarea id="tier-paste-input" rows="3" placeholder='{"updatedAt":"2026-12-23","preEvoMap":{"치코리타":"메가니움"},"tiers":[{"name":"메가니움","tier":"A","role":"PvP","keepCount":1,"stardust":0,"fast":"덩굴채찍","charged":"하드플랜트*","altCharged":"지진","note":"슈퍼/하이퍼리그"}]}'
+            class="w-full p-2.5 text-[11px] rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono leading-relaxed"></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="applyPastedTierJSON('merge')"
+              class="flex-1 py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
+              ➕ 덧붙이기 (병합)
+            </button>
+            <button type="button" onclick="requestReplacePastedTierJSON()"
+              class="py-2.5 px-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs font-bold hover:bg-amber-100 transition">
+              ♻️ 덮어쓰기
+            </button>
+            <button type="button" onclick="document.getElementById('tier-paste-input').value=''"
+              class="py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold">
+              지우기
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 티어 DB 조회 (기본 숨김 · 검색/필터/정렬) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold">3. 티어 DB 검색 · 필터 · 정렬</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">길어지지 않도록 기본 숨김 처리됩니다. 조건을 선택해 필요한 포켓몬만 확인하세요.</p>
+          </div>
+          <button type="button" id="tier-toggle-all-btn" onclick="toggleTierShowAll()"
+            class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-semibold shrink-0 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+            전체 보기
+          </button>
+        </div>
+
+        <!-- 검색창 & 정렬 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div class="relative sm:col-span-2">
+            <input id="tier-search" type="text" placeholder="이름, 진화 전, 기술, 메모 검색..."
+              class="w-full pl-9 pr-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 10a7 7 0 11-14 0 7 7 0 0114 0z"/>
+            </svg>
+          </div>
+          <select id="tier-sort" onchange="renderTierList()"
+            class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="tier_desc">정렬: 티어 높은순</option>
+            <option value="name_asc">정렬: 이름 가나다순</option>
+            <option value="keep_desc">정렬: 권장수 많은순</option>
+            <option value="dust_desc">정렬: 모래보너스 높은순</option>
+          </select>
+        </div>
+
+        <!-- 티어 등급 필터 칩 -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <span class="text-[11px] font-semibold text-slate-400 shrink-0 mr-0.5">티어:</span>
+          <button type="button" data-tier-filter="ALL" class="tier-grade-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">전체</button>
+          <button type="button" data-tier-filter="S+" class="tier-grade-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">S+</button>
+          <button type="button" data-tier-filter="S" class="tier-grade-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">S</button>
+          <button type="button" data-tier-filter="A+" class="tier-grade-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">A+</button>
+          <button type="button" data-tier-filter="A" class="tier-grade-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">A</button>
+          <button type="button" data-tier-filter="B" class="tier-grade-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">B</button>
+          <button type="button" data-tier-filter="C" class="tier-grade-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">C</button>
+        </div>
+
+        <!-- 용도 & 모래보너스 필터 칩 -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <span class="text-[11px] font-semibold text-slate-400 shrink-0 mr-0.5">용도:</span>
+          <button type="button" data-role-filter="ALL" class="tier-role-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">전체</button>
+          <button type="button" data-role-filter="레이드" class="tier-role-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">레이드</button>
+          <button type="button" data-role-filter="PvP" class="tier-role-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">PvP</button>
+          <button type="button" data-role-filter="마스터" class="tier-role-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">마스터</button>
+          <button type="button" data-role-filter="메가" class="tier-role-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">메가/원시</button>
+          <button type="button" data-role-filter="체육관" class="tier-role-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">체육관</button>
+          <button type="button" data-role-filter="도감" class="tier-role-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">도감용</button>
+          <button type="button" id="tier-dust-only-btn" onclick="toggleTierDustOnly()"
+            class="px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">💎 모래보너스만</button>
+        </div>
+
+        <div id="tier-result-bar" class="hidden flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-100 dark:border-slate-800">
+          <span id="tier-result-count">검색 결과 0종</span>
+          <button type="button" onclick="resetTierFilters()" class="text-blue-600 dark:text-blue-400 font-semibold hover:underline">필터 초기화</button>
+        </div>
+      </div>
+
+      <!-- 결과 목록 (조건 미입력 시 숨김 안내 표시) -->
+      <div id="tier-list" class="space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- 모바일 하단 탭 바 -->
+  <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 grid grid-cols-4 gap-1">
+    <button type="button" data-tab="box" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold transition relative">
+      <span class="text-base leading-none mb-0.5">📦</span>내 가방
+      <span id="mob-badge-box" class="absolute top-0.5 right-3 min-w-[16px] h-4 px-1 rounded-full bg-blue-600 text-white text-[9px] flex items-center justify-center font-bold">0</span>
+    </button>
+    <button type="button" data-tab="catch" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold transition">
+      <span class="text-base leading-none mb-0.5">🎯</span>포획 체크
+    </button>
+    <button type="button" data-tab="filter" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold transition">
+      <span class="text-base leading-none mb-0.5">🔍</span>필터 코드
+    </button>
+    <button type="button" data-tab="tier" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-bold transition">
+      <span class="text-base leading-none mb-0.5">⚙️</span>티어/백업
+    </button>
+  </nav>
+
+  <!-- ==================== 티어 DB 전체 덮어쓰기 확인 모달 ==================== -->
+  <div id="replace-tier-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-xs rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center shadow-xl">
+      <div class="text-2xl mb-2">♻️</div>
+      <h3 class="text-base font-bold">티어 DB를 전체 덮어쓸까요?</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 mb-4">
+        기존 티어 목록이 새 JSON 내용으로 교체됩니다.<br />
+        <strong class="text-emerald-600 dark:text-emerald-400">내 가방·계정 데이터는 그대로 유지됩니다.</strong>
+      </p>
+      <div class="flex gap-2">
+        <button type="button" onclick="cancelReplaceTier()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">취소</button>
+        <button type="button" onclick="confirmReplaceTier()" class="flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">덮어쓰기 실행</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== OCR 검수 팝업 모달 ==================== -->
+  <div id="ocr-modal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 border border-slate-200 dark:border-slate-800 max-h-[92vh] overflow-y-auto shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold flex items-center gap-2">📷 스크린샷 OCR 검수</h3>
+        <button type="button" onclick="closeOcrModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+      </div>
+
+      <div id="ocr-status-banner" class="hidden rounded-xl p-3 text-xs font-medium border"></div>
+
+      <div id="ocr-preview-wrap" class="hidden flex items-start gap-3 bg-slate-50 dark:bg-slate-950 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
+        <img id="ocr-thumb" src="" alt="스크린샷 미리보기" class="w-16 h-24 object-cover rounded-lg border border-slate-200 dark:border-slate-700 shrink-0" />
+        <div class="flex-1 min-w-0 space-y-1.5">
+          <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">인식된 이미지</div>
+          <p class="text-[10px] text-slate-500 dark:text-slate-400">자동 인식된 값과 다르면 아래에서 수정 후 등록하세요.</p>
+          <button type="button" onclick="toggleOcrRawText()" class="text-[11px] font-semibold text-blue-600 dark:text-blue-400 underline">원문 텍스트 보기/숨기기</button>
+          <pre id="ocr-raw-text" class="hidden text-[10px] bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-200 dark:border-slate-800 max-h-24 overflow-y-auto whitespace-pre-wrap font-mono"></pre>
+        </div>
+      </div>
+
+      <form id="ocr-form" class="space-y-3">
+        <div class="space-y-1.5">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <span class="text-[11px] font-semibold text-slate-400 shrink-0 mr-0.5">폼:</span>
+            <button type="button" data-region="" class="ocr-region-btn px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">일반</button>
+            <button type="button" data-region="알로라" class="ocr-region-btn px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">알로라</button>
+            <button type="button" data-region="가라르" class="ocr-region-btn px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">가라르</button>
+            <button type="button" data-region="히스이" class="ocr-region-btn px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">히스이</button>
+            <button type="button" data-region="팔데아" class="ocr-region-btn px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition">팔데아</button>
+          </div>
+          <input id="ocr-name" type="text" required autocomplete="off" placeholder="포켓몬 이름 입력/수정"
+            class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <div id="ocr-autocomplete-chips" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+          <div id="ocr-tier-preview" class="text-[11px] text-blue-600 dark:text-blue-400 min-h-[16px] flex flex-wrap items-center gap-1"></div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 mb-1 text-center">공격 (0-15)</label>
+            <input id="ocr-atk" type="number" min="0" max="15" value="15" required
+              class="w-full px-2 py-2 text-center text-sm font-bold rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 mb-1 text-center">방어 (0-15)</label>
+            <input id="ocr-def" type="number" min="0" max="15" value="15" required
+              class="w-full px-2 py-2 text-center text-sm font-bold rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-slate-500 mb-1 text-center">HP (0-15)</label>
+            <input id="ocr-hp" type="number" min="0" max="15" value="15" required
+              class="w-full px-2 py-2 text-center text-sm font-bold rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <label class="cursor-pointer select-none">
+            <input id="ocr-shadow" type="checkbox" class="peer sr-only" />
+            <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 peer-checked:bg-purple-600 peer-checked:text-white peer-checked:border-purple-600 transition">그림자</span>
+          </label>
+          <label class="cursor-pointer select-none">
+            <input id="ocr-shiny" type="checkbox" class="peer sr-only" />
+            <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 peer-checked:bg-amber-500 peer-checked:text-white peer-checked:border-amber-500 transition">✨ 이로치</span>
+          </label>
+          <label class="cursor-pointer select-none">
+            <input id="ocr-xxl" type="checkbox" class="peer sr-only" />
+            <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 peer-checked:bg-sky-600 peer-checked:text-white peer-checked:border-sky-600 transition">XXL</span>
+          </label>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="switchToBulkFromOcr()" class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold shrink-0">일괄 입력으로</button>
+          <button type="button" onclick="closeOcrModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">취소</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">현재 계정에 등록</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 계정 추가/수정/삭제 모달 -->
+  <div id="account-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-xs rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xl">
+      <h3 id="account-modal-title" class="text-base font-bold mb-3">새 계정 추가</h3>
+      <input id="account-name-input" type="text" placeholder="계정 이름 (예: 부계정)"
+        class="w-full px-3 py-2.5 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+      <div class="flex gap-2">
+        <button type="button" onclick="closeAccountModal()" class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">취소</button>
+        <button type="button" id="account-delete-btn" onclick="deleteCurrentAccount()" class="hidden px-3 py-2 rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-xs font-semibold">삭제</button>
+        <button type="button" onclick="saveAccountModal()" class="flex-1 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 티어 추가/수정/삭제 모달 -->
+  <div id="tier-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-5 border border-slate-200 dark:border-slate-800 max-h-[90vh] overflow-y-auto shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="tier-modal-title" class="text-base font-bold">티어 추가/수정</h3>
+        <button type="button" onclick="closeTierModal()" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
+      </div>
+      <form id="tier-form" class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">포켓몬 이름 (리전폼 포함)</label>
+          <input id="t-name" type="text" required placeholder="예: 나인테일(알로라)" class="w-full px-3 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">티어</label>
+            <select id="t-tier" class="w-full px-2.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700">
+              <option value="S+">S+</option>
+              <option value="S">S</option>
+              <option value="A+">A+</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">주력 용도</label>
+            <input id="t-role" type="text" placeholder="레이드/PvP" class="w-full px-2.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">권장 수</label>
+            <input id="t-keep" type="number" min="1" max="12" value="1" required class="w-full px-2.5 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">모래보너스 (기본 포획 별의모래, 없으면 0)</label>
+          <input id="t-stardust" type="number" min="0" step="50" placeholder="예: 500, 750, 1000, 2100 (없으면 0)" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">노말 기술</label>
+            <input id="t-fast" type="text" placeholder="예: 머드숏" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">스페셜 기술 (*레거시)</label>
+            <input id="t-charged" type="text" placeholder="예: 화룡점정*" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-500 mb-1">레거시 차선책 기술</label>
+          <input id="t-alt-charged" type="text" placeholder="예: 역린" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+        </div>
+        <input id="t-note" type="text" placeholder="메모 (선택)" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700" />
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="tier-delete-btn" onclick="deleteTierEntry()" class="hidden px-3 py-2.5 rounded-xl bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-xs font-semibold">삭제</button>
+          <button type="button" onclick="closeTierModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">취소</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 가방 비우기 모달 -->
+  <div id="clear-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-xs rounded-2xl p-5 border border-slate-200 dark:border-slate-800 text-center shadow-xl">
+      <div class="text-2xl mb-2">🗑️</div>
+      <h3 class="text-base font-bold">현재 계정 가방을 비울까요?</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-4">다른 계정과 티어 DB는 그대로 유지됩니다.</p>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeClearModal()" class="flex-1 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold">취소</button>
+        <button type="button" onclick="confirmClearBox()" class="flex-1 py-2 rounded-xl bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700">비우기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var DB_DATE = '2026-12-23';
+      var TESSERACT_CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+
+      var STORAGE_KEYS = {
+        ACCOUNTS: 'pogo_org_accounts_v8',
+        BOXES: 'pogo_org_boxes_v8',
+        ACTIVE: 'pogo_org_active_v8',
+        TIERS: 'pogo_org_tiers_v8',
+        PREEVO: 'pogo_org_preevo_v8',
+        TIER_DATE: 'pogo_org_tier_date_v8',
+        THEME: 'pogo_org_theme_v8'
+      };
+
+      var FILTER_CODES = {
+        cleanup: '0*,1*,2*&!즐겨찾기&!#&!전설&!환상&!색이 다른&!그림자&!울트라비스트&!반짝반짝&!4*&!xxs&!xxl',
+        pvp: '0-1공격&3-4방어&3-4HP',
+        stardust: '다부니,파르셀,셀러,치렁,페르시온,아쿠스타,비퀸,더스트나,나옹,별가사리,깜까미,세꿀버리,깨봉이,파라섹트,버섯모,뽀록나,마셰이드,파라스,딜리버드,버섯꼬,깜놀버슬,자마슈'
+      };
+
+      // 기본 모래보너스 포켓몬 맵 (기본 포획 별의모래 기준, 그림자는 100)
+      var DEFAULT_STARDUST_BONUS = {
+        '다부니': 2100,
+        '파르셀': 1200,
+        '셀러': 1000,
+        '치렁': 1000,
+        '페르시온(알로라)': 950,
+        '알로라 페르시온': 950,
+        '아쿠스타': 950,
+        '비퀸': 950,
+        '더스트나': 950,
+        '나옹(알로라)': 750,
+        '알로라 나옹': 750,
+        '별가사리': 750,
+        '깜까미': 750,
+        '세꿀버리': 750,
+        '깨봉이': 750,
+        '파라섹트': 700,
+        '페르시온': 700,
+        '버섯모': 700,
+        '뽀록나': 700,
+        '마셰이드': 700,
+        '파라스': 500,
+        '나옹': 500,
+        '딜리버드': 500,
+        '버섯꼬': 500,
+        '깜놀버슬': 500,
+        '자마슈': 500
+      };
+
+      // 기본 진화 전 -> 최종 진화형 자동 매칭 맵
+      var DEFAULT_PREEVO = {
+        "이상해씨": "이상해꽃",
+        "이상해풀": "이상해꽃",
+        "파이리": "리자몽",
+        "리자드": "리자몽",
+        "꼬부기": "거북왕",
+        "어니부기": "거북왕",
+        "피츄": "라이츄",
+        "피카츄": "라이츄",
+        "알통몬": "괴력몬",
+        "근육몬": "괴력몬",
+        "고오스": "팬텀",
+        "고우스트": "팬텀",
+        "이브이": [
+          "님피아",
+          "블래키",
+          "샤미드",
+          "부스터",
+          "쥬피썬더",
+          "에브이",
+          "리피아",
+          "글레이시아"
+        ],
+        "미뇽": "망나뇽",
+        "신뇽": "망나뇽",
+        "잉어킹": "갸라도스",
+        "뿔카노": "거대코뿌리",
+        "코뿌리": "거대코뿌리",
+        "식스테일(알로라)": "나인테일(알로라)",
+        "알로라 식스테일": "나인테일(알로라)",
+        "질퍽이(알로라)": "질뻐기(알로라)",
+        "알로라 질퍽이": "질뻐기(알로라)",
+        "꼬마돌(알로라)": "딱구리(알로라)",
+        "데구리(알로라)": "딱구리(알로라)",
+        "야돈(가라르)": [
+          "야도란(가라르)",
+          "야도킹(가라르)"
+        ],
+        "가라르 야돈": [
+          "야도란(가라르)",
+          "야도킹(가라르)"
+        ],
+        "야돈": [
+          "야도란",
+          "야도킹"
+        ],
+        "럭키": "해피너스",
+        "핑복": "해피너스",
+        "치코리타": "메가니움",
+        "베이리프": "메가니움",
+        "브케인": "블레이범",
+        "마그케인": "블레이범",
+        "리아코": "장크로다일",
+        "엘리게이": "장크로다일",
+        "메리프": "전룡",
+        "보송송": "전룡",
+        "마릴": "마릴리",
+        "루리리": "마릴리",
+        "애버라스": "마기라스",
+        "데기라스": "마기라스",
+        "꾸꾸리": "맘모꾸리",
+        "메꾸리": "맘모꾸리",
+        "글라이거": "글라이온",
+        "우파": "누오",
+        "우파(팔데아)": "토오",
+        "팔데아 우파": "토오",
+        "포푸니": "포푸니라",
+        "나무지기": "나무킹",
+        "나무돌이": "나무킹",
+        "아차모": "번치코",
+        "영치코": "번치코",
+        "물짱이": "대짱이",
+        "늪짱이": "대짱이",
+        "소곤룡": "폭음룡",
+        "노공룡": "폭음룡",
+        "랄토스": [
+          "가디안",
+          "엘레이드"
+        ],
+        "킬리아": [
+          "가디안",
+          "엘레이드"
+        ],
+        "아공이": "보만다",
+        "쉘곤": "보만다",
+        "메탕": "메타그로스",
+        "메탕구": "메타그로스",
+        "레쿠쟈": "메가 레쿠쟈",
+        "그란돈": "원시 그란돈",
+        "가이오가": "원시 가이오가",
+        "가보리": "보스로라",
+        "갱도라": "보스로라",
+        "딥상어동": "한카리아스",
+        "한바이트": "한카리아스",
+        "눈쓰개": "눈설왕",
+        "리오르": "루카리오",
+        "꼬링크": "렌트라",
+        "럭시오": "렌트라",
+        "불꽃숭이": "초염몽",
+        "파이숭이": "초염몽",
+        "두개도스": "램펄드",
+        "방패톱스": "바리톱스",
+        "두더류": "몰드류",
+        "모노두": "삼삼드래",
+        "디헤드": "삼삼드래",
+        "쪼마리": "어지리더",
+        "으랏차": "노보청",
+        "토쇠골": "노보청",
+        "불켜미": "샹델라",
+        "램프라": "샹델라",
+        "터검니": "액스라이즈",
+        "액슨도": "액스라이즈",
+        "자망참": "절각참",
+        "개구마르": "개굴닌자",
+        "개굴반장": "개굴닌자",
+        "꼬지보리": "파이어로",
+        "불화살빈": "파이어로",
+        "미끄메라": "미끄래곤",
+        "미끄네일": "미끄래곤",
+        "파르빗": "파르토",
+        "나몰빼미": "모크나이퍼",
+        "빼미스로우": "모크나이퍼",
+        "냐오불": "어흥염",
+        "냐오히트": "어흥염",
+        "누리공": "누리레느",
+        "키요공": "누리레느",
+        "암멍이": "루가루암",
+        "짜랑고": "짜랑고우거",
+        "짜랑랑": "짜랑고우거",
+        "턱지충이": "투구뿌논",
+        "전지충이": "투구뿌논",
+        "흥나숭": "고릴타",
+        "채키몽": "고릴타",
+        "염버니": "에이스번",
+        "래비풋": "에이스번",
+        "울머기": "인텔리레온",
+        "누겔레온": "인텔리레온",
+        "어리짱": "두드리짱",
+        "벼리짱": "두드리짱",
+        "나오하": "마스카나",
+        "나로테": "마스카나",
+        "뜨아거": "라우드본",
+        "악뜨거": "라우드본",
+        "꾸왁스": "웨이니발",
+        "아꾸왁": "웨이니발",
+        "망망이": "묘두기",
+        "망키": "저승갓숭",
+        "성원숭": "저승갓숭",
+        "파라스": "파라섹트",
+        "나옹": "페르시온",
+        "나옹(알로라)": "페르시온(알로라)",
+        "셀러": "파르셀",
+        "별가사리": "아쿠스타",
+        "버섯꼬": "버섯모",
+        "세꿀버리": "비퀸",
+        "깨봉이": "더스트나",
+        "깜놀버슬": "뽀록나",
+        "자마슈": "마셰이드"
+      };
+
+      // 기본 내장 티어 DB (기존 목록 + 대표 모래보너스 포켓몬 포함)
+      var DEFAULT_TIERS = [
+        { "name": "뮤츠", "tier": "S+", "role": "레이드/마스터", "keepCount": 6, "fast": "사이코커터", "charged": "사이코브레이크*", "altCharged": "섀도볼", "note": "에스퍼 최강자 (레거시 사이코브레이크)" },
+        { "name": "팬텀", "tier": "S", "role": "레이드/메가", "keepCount": 4, "fast": "섀도클로", "charged": "섀도볼", "altCharged": "오물폭탄", "note": "고스트·독 메가/레이드 주력" },
+        { "name": "괴력몬", "tier": "S", "role": "레이드/PvP", "keepCount": 6, "fast": "카운터", "charged": "폭발펀치", "altCharged": "스톤샤워", "note": "가성비 격투 딜러 및 그림자 최상위" },
+        { "name": "리자몽", "tier": "S", "role": "레이드/메가/PvP", "keepCount": 4, "fast": "회오리불꽃", "charged": "블러스트번*", "altCharged": "드래곤클로", "note": "메가리자몽Y 불꽃 최강" },
+        { "name": "이상해꽃", "tier": "A+", "role": "레이드/메가/PvP", "keepCount": 3, "fast": "덩굴채찍", "charged": "하드플랜트*", "altCharged": "오물폭탄", "note": "풀 타입 메가진화/슈퍼·하이퍼리그" },
+        { "name": "거북왕", "tier": "A", "role": "레이드/메가/PvP", "keepCount": 2, "fast": "물대포", "charged": "하이드로캐논*", "altCharged": "냉동빔", "note": "메가거북왕 물 타입 딜러" },
+        { "name": "갸라도스", "tier": "A+", "role": "레이드/메가/마스터", "keepCount": 3, "fast": "폭포오르기", "charged": "아쿠아테일*", "altCharged": "깨물어부수기", "note": "메가진화 및 마스터 프리미어 주력" },
+        { "name": "망나뇽", "tier": "A+", "role": "레이드/마스터", "keepCount": 4, "fast": "드래곤테일", "charged": "드래곤클로", "altCharged": "역린", "note": "마스터리그/레이드 범용 드래곤" },
+        { "name": "나인테일(알로라)", "tier": "S", "role": "PvP", "keepCount": 2, "fast": "눈싸라기", "charged": "웨더볼", "altCharged": "매지컬샤인", "note": "슈퍼/하이퍼리그 얼음·페어리 주력" },
+        { "name": "질뻐기(알로라)", "tier": "A+", "role": "PvP", "keepCount": 2, "fast": "바크아웃", "charged": "악의파동", "altCharged": "애시드봄", "note": "하이퍼리그 에스퍼·고스트 카운터" },
+        { "name": "딱구리(알로라)", "tier": "A", "role": "PvP/레이드", "keepCount": 2, "fast": "구르기*", "charged": "스톤블라스트", "altCharged": "와일드볼트", "note": "전기·바위 특수 픽" },
+        { "name": "야도란(가라르)", "tier": "A", "role": "PvP", "keepCount": 1, "fast": "독찌르기", "charged": "파도타기*", "altCharged": "오물폭탄", "note": "슈퍼/하이퍼리그 독·에스퍼" },
+        { "name": "야도킹(가라르)", "tier": "A", "role": "PvP", "keepCount": 1, "fast": "사념의박치기", "charged": "섀도볼", "altCharged": "오물폭탄", "note": "독·에스퍼 분기 진화" },
+        { "name": "라이츄", "tier": "C", "role": "도감용", "keepCount": 1, "fast": "전기쇼크", "charged": "와일드볼트", "altCharged": "깨트리다", "note": "수집/도감용" },
+        { "name": "마기라스", "tier": "S", "role": "레이드/메가", "keepCount": 6, "fast": "떨어뜨리기*", "charged": "세차게휘두르기", "altCharged": "스톤에지", "note": "바위/악 메가·레이드 1티어" },
+        { "name": "해피너스", "tier": "S", "role": "체육관방어", "keepCount": 3, "fast": "사념의박치기", "charged": "매지컬샤인", "altCharged": "사이코키네시스", "note": "체육관 방어 1순위" },
+        { "name": "마릴리", "tier": "S", "role": "PvP", "keepCount": 2, "fast": "거품", "charged": "냉동빔", "altCharged": "치근거리기", "note": "슈퍼리그 대표 탱커" },
+        { "name": "메가니움", "tier": "A", "role": "PvP", "keepCount": 1, "fast": "덩굴채찍", "charged": "하드플랜트*", "altCharged": "지진", "note": "슈퍼/하이퍼리그 풀 타입" },
+        { "name": "블레이범", "tier": "A", "role": "PvP/레이드", "keepCount": 2, "fast": "불태우기", "charged": "블러스트번*", "altCharged": "번개펀치", "note": "하이퍼리그 불꽃" },
+        { "name": "장크로다일", "tier": "S", "role": "PvP/레이드", "keepCount": 2, "fast": "섀도클로", "charged": "하이드로캐논*", "altCharged": "냉동빔", "note": "슈퍼/하이퍼리그 최상위권" },
+        { "name": "전룡", "tier": "A", "role": "레이드/메가", "keepCount": 2, "fast": "볼트체인지", "charged": "세차게휘두르기", "altCharged": "전자포", "note": "전기/드래곤 메가진화" },
+        { "name": "누오", "tier": "A+", "role": "PvP", "keepCount": 1, "fast": "머드숏", "charged": "머드밤", "altCharged": "스톤에지", "note": "슈퍼리그 물/땅 탱커" },
+        { "name": "헤라크로스", "tier": "S", "role": "레이드/메가", "keepCount": 2, "fast": "카운터", "charged": "인파이트", "altCharged": "메가혼", "note": "메가헤라크로스 벌레/격투 최강급" },
+        { "name": "라이코", "tier": "A+", "role": "레이드", "keepCount": 3, "fast": "전기쇼크", "charged": "와일드볼트", "altCharged": "섀도볼", "note": "전기 타입 상위 딜러" },
+        { "name": "칠색조", "tier": "S", "role": "마스터/레이드", "keepCount": 2, "fast": "불태우기", "charged": "성스러운불꽃*", "altCharged": "브레이브버드", "note": "마스터리그 핵심" },
+        { "name": "루기아", "tier": "A+", "role": "마스터/PvP", "keepCount": 2, "fast": "드래곤테일", "charged": "에어로블라스트*", "altCharged": "불새", "note": "마스터리그 탱커" },
+        { "name": "블래키", "tier": "A+", "role": "PvP", "keepCount": 2, "fast": "바크아웃", "charged": "속임수", "altCharged": "비장의무기*", "note": "이브이 분기 진화 (슈퍼/하이퍼리그)" },
+        { "name": "샤미드", "tier": "B", "role": "도감용", "keepCount": 1, "fast": "물대포", "charged": "하이드로펌프", "altCharged": "아쿠아테일", "note": "이브이 분기 진화" },
+        { "name": "부스터", "tier": "B", "role": "도감용", "keepCount": 1, "fast": "회오리불꽃", "charged": "오버히트", "altCharged": "화염방사", "note": "이브이 분기 진화" },
+        { "name": "쥬피썬더", "tier": "B", "role": "도감용", "keepCount": 1, "fast": "전기쇼크", "charged": "10만볼트", "altCharged": "방전", "note": "이브이 분기 진화" },
+        { "name": "에브이", "tier": "B", "role": "도감용", "keepCount": 1, "fast": "염동력", "charged": "사이코키네시스", "altCharged": "미래예지", "note": "이브이 분기 진화" },
+        { "name": "야도란", "tier": "A", "role": "레이드/메가", "keepCount": 1, "fast": "물대포", "charged": "사이코키네시스", "altCharged": "파도타기*", "note": "메가야도란" },
+        { "name": "야도킹", "tier": "B", "role": "도감용", "keepCount": 1, "fast": "염동력", "charged": "파도타기*", "altCharged": "눈보라", "note": "야돈 분기 진화" },
+        { "name": "메가 레쿠쟈", "tier": "S+", "role": "레이드/메가", "keepCount": 2, "fast": "드래곤테일", "charged": "화룡점정*", "altCharged": "역린", "note": "비행/드래곤 최강 메가" },
+        { "name": "원시 그란돈", "tier": "S+", "role": "레이드/원시", "keepCount": 2, "fast": "머드숏", "charged": "단애의칼*", "altCharged": "지진", "note": "땅 타입 최강 원시회귀" },
+        { "name": "원시 가이오가", "tier": "S+", "role": "레이드/원시", "keepCount": 2, "fast": "폭포오르기", "charged": "근원의파동*", "altCharged": "하이드로펌프", "note": "물 타입 최강 원시회귀" },
+        { "name": "메타그로스", "tier": "S", "role": "레이드/마스터", "keepCount": 6, "fast": "불릿펀치", "charged": "코멧펀치*", "altCharged": "지진", "note": "강철 타입 핵심 딜러" },
+        { "name": "보만다", "tier": "S", "role": "레이드/메가", "keepCount": 6, "fast": "드래곤테일", "charged": "역린*", "altCharged": "용성군", "note": "드래곤 상위 딜러" },
+        { "name": "가디안", "tier": "S", "role": "레이드/메가", "keepCount": 4, "fast": "애교부리기", "charged": "매지컬샤인", "altCharged": "문포스", "note": "페어리 1티어 메가/레이드" },
+        { "name": "엘레이드", "tier": "A", "role": "레이드/메가/PvP", "keepCount": 2, "fast": "염동력", "charged": "인파이트", "altCharged": "리프블레이드", "note": "랄토스 수컷 분기 진화" },
+        { "name": "나무킹", "tier": "S", "role": "레이드/메가", "keepCount": 3, "fast": "기관총", "charged": "하드플랜트*", "altCharged": "드래곤클로", "note": "메가나무킹 풀 타입 최강" },
+        { "name": "번치코", "tier": "S", "role": "레이드/메가", "keepCount": 3, "fast": "회오리불꽃", "charged": "블러스트번*", "altCharged": "브레이즈킥", "note": "메가번치코 불꽃/격투 최강급" },
+        { "name": "대짱이", "tier": "S", "role": "레이드/메가/PvP", "keepCount": 4, "fast": "머드숏", "charged": "하이드로캐논*", "altCharged": "지진", "note": "물/땅 메가·PvP 만능" },
+        { "name": "폭음룡", "tier": "C", "role": "도감용", "keepCount": 1, "fast": "물기", "charged": "파괴광선", "altCharged": "깨물어부수기", "note": "소곤룡→노공룡→폭음룡 도감용" },
+        { "name": "보스로라", "tier": "B", "role": "도감용/메가", "keepCount": 1, "fast": "드래곤테일", "charged": "헤비봄버", "altCharged": "메테오빔", "note": "메가보스로라 사탕 부스트용" },
+        { "name": "한카리아스", "tier": "S", "role": "레이드/메가", "keepCount": 6, "fast": "진흙뿌리기", "charged": "대지의힘*", "altCharged": "역린", "note": "땅/드래곤 메가 1티어" },
+        { "name": "맘모꾸리", "tier": "S", "role": "레이드", "keepCount": 6, "fast": "눈싸라기", "charged": "눈사태", "altCharged": "10만마력", "note": "얼음 가성비 최강" },
+        { "name": "루카리오", "tier": "S+", "role": "레이드/메가", "keepCount": 4, "fast": "발경*", "charged": "파동탄", "altCharged": "그로우펀치", "note": "메가루카리오 격투 최강" },
+        { "name": "거대코뿌리", "tier": "S", "role": "레이드/마스터", "keepCount": 6, "fast": "떨어뜨리기", "charged": "암석포*", "altCharged": "와이드브레이커", "note": "바위 타입 핵심 딜러" },
+        { "name": "글라이온", "tier": "A+", "role": "PvP", "keepCount": 1, "fast": "날개치기", "charged": "제비반환", "altCharged": "지진", "note": "슈퍼/하이퍼리그" },
+        { "name": "포푸니라", "tier": "A", "role": "레이드", "keepCount": 3, "fast": "얼음뭉치", "charged": "눈사태", "altCharged": "속임수", "note": "얼음/악 유리대포" },
+        { "name": "램펄드", "tier": "S", "role": "레이드", "keepCount": 6, "fast": "떨어뜨리기", "charged": "스톤샤워", "altCharged": "화염방사", "note": "바위 타입 고화력" },
+        { "name": "바리톱스", "tier": "S", "role": "PvP", "keepCount": 1, "fast": "떨어뜨리기", "charged": "스톤에지", "altCharged": "화염방사", "note": "슈퍼리그 방어형" },
+        { "name": "눈설왕", "tier": "A", "role": "PvP/메가", "keepCount": 2, "fast": "눈싸라기", "charged": "웨더볼", "altCharged": "에너지볼", "note": "슈퍼/하이퍼리그 및 메가진화" },
+        { "name": "디아루가(오리진)", "tier": "S+", "role": "마스터/레이드", "keepCount": 3, "fast": "용의숨결", "charged": "시간의포효*", "altCharged": "아이언헤드", "note": "마스터리그 최상위" },
+        { "name": "펄기아(오리진)", "tier": "S+", "role": "마스터/레이드", "keepCount": 3, "fast": "용의숨결", "charged": "공간절단*", "altCharged": "아쿠아테일", "note": "마스터리그 최상위" },
+        { "name": "렌트라", "tier": "B", "role": "도감용", "keepCount": 1, "fast": "스파크", "charged": "와일드볼트", "altCharged": "사이코팽", "note": "전기 수집/서브" },
+        { "name": "초염몽", "tier": "A", "role": "레이드", "keepCount": 2, "fast": "회오리불꽃", "charged": "블러스트번*", "altCharged": "인파이트", "note": "불꽃/격투" },
+        { "name": "리피아", "tier": "B", "role": "도감용", "keepCount": 1, "fast": "잎날가르기", "charged": "리프블레이드", "altCharged": "에너지볼", "note": "이브이 분기 진화" },
+        { "name": "글레이시아", "tier": "B", "role": "도감용", "keepCount": 1, "fast": "얼음숨결", "charged": "눈사태", "altCharged": "냉동빔", "note": "이브이 분기 진화" },
+        { "name": "몰드류", "tier": "S", "role": "레이드/PvP", "keepCount": 6, "fast": "진흙뿌리기", "charged": "드릴라이너", "altCharged": "스톤샤워", "note": "땅/강철 만능 딜러" },
+        { "name": "삼삼드래", "tier": "S", "role": "레이드", "keepCount": 6, "fast": "물기", "charged": "세차게휘두르기*", "altCharged": "악의파동", "note": "악 타입 최상위 딜러" },
+        { "name": "테라키온", "tier": "S", "role": "레이드", "keepCount": 6, "fast": "두번차기", "charged": "성스러운칼*", "altCharged": "인파이트", "note": "격투 1티어" },
+        { "name": "노보청", "tier": "S", "role": "레이드", "keepCount": 6, "fast": "카운터", "charged": "폭발펀치", "altCharged": "세차게휘두르기", "note": "격투 최상위 딜러" },
+        { "name": "샹델라", "tier": "S", "role": "레이드", "keepCount": 6, "fast": "병상첨병", "charged": "섀도볼", "altCharged": "오버히트", "note": "고스트/불꽃 겸용" },
+        { "name": "액스라이즈", "tier": "A+", "role": "레이드/PvP", "keepCount": 3, "fast": "카운터", "charged": "와이드브레이커*", "altCharged": "깜짝베기", "note": "드래곤/마스터 프리미어" },
+        { "name": "메더(가라르)", "tier": "S", "role": "PvP", "keepCount": 2, "fast": "머드숏", "charged": "스톤샤워", "altCharged": "지진", "note": "슈퍼/하이퍼리그 강철·땅" },
+        { "name": "레시라무", "tier": "S+", "role": "레이드/마스터", "keepCount": 6, "fast": "불꽃엄니", "charged": "크로스플레임*", "altCharged": "오버히트", "note": "불꽃 최상위 전설" },
+        { "name": "제크로무", "tier": "S+", "role": "레이드/마스터", "keepCount": 6, "fast": "차지빔", "charged": "크로스썬더*", "altCharged": "와일드볼트", "note": "전기 최상위 전설" },
+        { "name": "어지리더", "tier": "C", "role": "도감용", "keepCount": 1, "fast": "벌레먹음", "charged": "벌레의야단법석", "altCharged": "에너지볼", "note": "수집/도감용" },
+        { "name": "절각참", "tier": "A", "role": "PvP/레이드", "keepCount": 1, "fast": "바크아웃", "charged": "악의파동", "altCharged": "아이언헤드", "note": "악/강철 특수 픽" },
+        { "name": "개굴닌자", "tier": "S", "role": "레이드/PvP", "keepCount": 3, "fast": "물수리검", "charged": "하이드로캐논*", "altCharged": "깜짝베기", "note": "물 타입 고화력·고속 충전" },
+        { "name": "파이어로", "tier": "A+", "role": "PvP", "keepCount": 2, "fast": "불태우기*", "charged": "브레이브버드", "altCharged": "니트로차지", "note": "슈퍼/하이퍼리그 스위처" },
+        { "name": "님피아", "tier": "A", "role": "레이드/PvP", "keepCount": 2, "fast": "애교부리기", "charged": "문포스", "altCharged": "사이코쇼크*", "note": "이브이 분기 진화 (페어리 범용)" },
+        { "name": "미끄래곤", "tier": "A", "role": "PvP", "keepCount": 1, "fast": "용의숨결", "charged": "번개펀치*", "altCharged": "파워휩", "note": "하이퍼/마스터 프리미어" },
+        { "name": "파르토", "tier": "A+", "role": "PvP", "keepCount": 1, "fast": "머드숏", "charged": "열사폭풍", "altCharged": "화염펀치", "note": "슈퍼리그 노말/땅" },
+        { "name": "제르네아스", "tier": "S", "role": "레이드/마스터", "keepCount": 3, "fast": "지오컨트롤*", "charged": "문포스", "altCharged": "인파이트", "note": "페어리 최강급 전설" },
+        { "name": "이벨타르", "tier": "S", "role": "레이드/마스터", "keepCount": 3, "fast": "바크아웃", "charged": "데스윙*", "altCharged": "악의파동", "note": "비행/악 최상위 전설" },
+        { "name": "네크로즈마(황혼의갈기)", "tier": "S+", "role": "레이드/마스터", "keepCount": 3, "fast": "메탈클로", "charged": "메테오드라이브*", "altCharged": "아이언헤드", "note": "강철 타입 최강 딜러" },
+        { "name": "네크로즈마(새벽의날개)", "tier": "S+", "role": "레이드/마스터", "keepCount": 3, "fast": "섀도클로", "charged": "섀도레이*", "altCharged": "악의파동", "note": "고스트 타입 최강 딜러" },
+        { "name": "누리레느", "tier": "S", "role": "PvP/레이드", "keepCount": 2, "fast": "폭포오르기", "charged": "하이드로캐논*", "altCharged": "문포스", "note": "물/페어리 마스터 프리미어 주력" },
+        { "name": "어흥염", "tier": "A", "role": "PvP/레이드", "keepCount": 2, "fast": "바크아웃", "charged": "블러스트번*", "altCharged": "악의파동", "note": "불꽃/악 하이퍼리그" },
+        { "name": "모크나이퍼", "tier": "A", "role": "레이드/PvP", "keepCount": 2, "fast": "나뭇잎", "charged": "하드플랜트*", "altCharged": "그림자꿰매기", "note": "풀/고스트" },
+        { "name": "짜랑고우거", "tier": "A+", "role": "PvP", "keepCount": 1, "fast": "드래곤테일", "charged": "드래곤클로", "altCharged": "인파이트", "note": "하이퍼/마스터 프리미어" },
+        { "name": "투구뿌논", "tier": "A", "role": "레이드/PvP", "keepCount": 2, "fast": "볼트체인지*", "charged": "시저크로스", "altCharged": "와일드볼트", "note": "벌레/전기" },
+        { "name": "루가루암", "tier": "B", "role": "도감용", "keepCount": 1, "fast": "돌떨구기", "charged": "스톤에지", "altCharged": "깨물어부수기", "note": "수집/도감용 (황혼 폼 선호)" },
+        { "name": "자시안(검왕)", "tier": "S+", "role": "마스터/레이드", "keepCount": 3, "fast": "메탈클로", "charged": "거수참*", "altCharged": "치근거리기", "note": "마스터/레이드 최상위" },
+        { "name": "자마젠타(방패왕)", "tier": "S", "role": "마스터/레이드", "keepCount": 2, "fast": "바크아웃", "charged": "인파이트", "altCharged": "아이언헤드", "note": "마스터/격투" },
+        { "name": "고릴타", "tier": "S", "role": "레이드", "keepCount": 3, "fast": "덩굴채찍", "charged": "풀묶기", "altCharged": "에너지볼", "note": "풀 타입 고화력" },
+        { "name": "에이스번", "tier": "A+", "role": "레이드", "keepCount": 3, "fast": "불꽃세례", "charged": "화염볼*", "altCharged": "니트로차지", "note": "불꽃 고화력" },
+        { "name": "인텔리레온", "tier": "A+", "role": "레이드", "keepCount": 3, "fast": "물대포", "charged": "파도타기", "altCharged": "섀도볼", "note": "물 타입 고화력" },
+        { "name": "두드리짱", "tier": "A", "role": "PvP", "keepCount": 1, "fast": "요정의바람", "charged": "치근거리기", "altCharged": "땅고르기", "note": "페어리/강철 슈퍼·하이퍼" },
+        { "name": "모르페코", "tier": "A+", "role": "PvP", "keepCount": 1, "fast": "전기쇼크", "charged": "오라휠", "altCharged": "사이코팽", "note": "슈퍼리그 특수 딜러" },
+        { "name": "저승갓숭", "tier": "S", "role": "PvP/레이드", "keepCount": 2, "fast": "카운터", "charged": "분노의주먹*", "altCharged": "섀도볼", "note": "격투/고스트 핵심" },
+        { "name": "라우드본", "tier": "A+", "role": "PvP/레이드", "keepCount": 2, "fast": "불태우기", "charged": "플레어송", "altCharged": "섀도볼", "note": "슈퍼/하이퍼리그 주력" },
+        { "name": "마스카나", "tier": "S", "role": "레이드/PvP", "keepCount": 2, "fast": "잎날가르기", "charged": "트릭플라워*", "altCharged": "깜짝베기", "note": "풀/악 고화력" },
+        { "name": "웨이니발", "tier": "A+", "role": "레이드/PvP", "keepCount": 2, "fast": "물대포", "charged": "하이드로캐논*", "altCharged": "인파이트", "note": "물/격투" },
+        { "name": "토오", "tier": "S", "role": "PvP", "keepCount": 2, "fast": "머드숏", "charged": "지진", "altCharged": "오물폭탄", "note": "슈퍼리그 탱커형 상위권" },
+        { "name": "묘두기", "tier": "C", "role": "도감용", "keepCount": 1, "fast": "핥기", "charged": "섀도볼", "altCharged": "치근거리기", "note": "망망이 진화형 수집/도감용" },
+        // 모래보너스 주요 포켓몬
+        { "name": "다부니", "tier": "B", "role": "도감용/메가", "keepCount": 1, "stardust": 2100, "fast": "막치기", "charged": "매지컬샤인", "altCharged": "누르기", "note": "모래보너스 1위 (기본 2,100 · 별조각 3,150)" },
+        { "name": "파르셀", "tier": "B", "role": "도감용", "keepCount": 1, "stardust": 1200, "fast": "얼음뭉치", "charged": "눈사태", "altCharged": "하이드로펌프", "note": "셀러 진화형 · 기본 1,200 별의모래" },
+        { "name": "치렁", "tier": "C", "role": "도감용", "keepCount": 1, "stardust": 1000, "fast": "놀래키기", "charged": "섀도볼", "altCharged": "에너지볼", "note": "모래보너스 기본 1,000 별의모래" },
+        { "name": "깜까미", "tier": "A+", "role": "PvP/메가", "keepCount": 2, "stardust": 750, "fast": "섀도클로", "charged": "속임수", "altCharged": "파워젬", "note": "슈퍼리그 주력 · 기본 750 별의모래" },
+        { "name": "버섯모", "tier": "A", "role": "레이드", "keepCount": 2, "stardust": 700, "fast": "카운터", "charged": "풀묶기*", "altCharged": "폭발펀치", "note": "풀/격투 딜러 · 기본 700 별의모래" },
+        { "name": "파라섹트", "tier": "C", "role": "도감용", "keepCount": 1, "stardust": 700, "fast": "연속자르기", "charged": "시저크로스", "altCharged": "솔라빔", "note": "파라스 진화형 · 기본 700 별의모래" },
+        { "name": "페르시온(알로라)", "tier": "C", "role": "도감용", "keepCount": 1, "stardust": 950, "fast": "바크아웃", "charged": "속임수", "altCharged": "악의파동", "note": "모래보너스 기본 950 별의모래" },
+        { "name": "아쿠스타", "tier": "C", "role": "도감용", "keepCount": 1, "stardust": 950, "fast": "물대포", "charged": "하이드로펌프", "altCharged": "사이코키네시스", "note": "모래보너스 기본 950 별의모래" },
+        { "name": "비퀸", "tier": "C", "role": "도감용", "keepCount": 1, "stardust": 950, "fast": "벌레먹음", "charged": "시저크로스", "altCharged": "파워젬", "note": "모래보너스 기본 950 별의모래" },
+        { "name": "더스트나", "tier": "C", "role": "도감용", "keepCount": 1, "stardust": 950, "fast": "엉겨붙기", "charged": "더스트슈트", "altCharged": "누르기", "note": "모래보너스 기본 950 별의모래" },
+        { "name": "뽀록나", "tier": "C", "role": "도감용", "keepCount": 1, "stardust": 700, "fast": "놀래키기", "charged": "오물폭탄", "altCharged": "풀묶기", "note": "모래보너스 기본 700 별의모래" },
+        { "name": "마셰이드", "tier": "C", "role": "도감용", "keepCount": 1, "stardust": 700, "fast": "놀래키기", "charged": "매지컬샤인", "altCharged": "씨폭탄", "note": "모래보너스 기본 700 별의모래" },
+        { "name": "딜리버드", "tier": "C", "role": "도감용", "keepCount": 1, "stardust": 500, "fast": "얼음뭉치", "charged": "얼다바람", "altCharged": "제비반환", "note": "모래보너스 기본 500 별의모래" }
+      ];
+
+      var preEvoMap = Object.assign({}, DEFAULT_PREEVO);
+
+      var state = {
+        accounts: [],
+        boxes: {},
+        activeAccountId: '',
+        tiers: [],
+        tierDate: DB_DATE,
+        tierImportMode: 'merge',
+        pendingReplaceData: null,
+        currentTab: 'box',
+        statusFilter: 'all',
+        inRegion: '',
+        catchRegion: '',
+        ocrRegion: '',
+        accountModalMode: 'add',
+        editingTierName: '',
+        tesseractPromise: null,
+        // 티어 탭 필터/정렬/표시 상태 (기본 목록 숨김)
+        tierFilterGrade: 'ALL',
+        tierFilterRole: 'ALL',
+        tierDustOnly: false,
+        tierShowAll: false
+      };
+
+      var TIER_RANK_MAP = { 'S+': 6, 'S': 5, 'A+': 4, 'A': 3, 'B': 2, 'C': 1 };
+      var REGION_PREFIX_RE = /^(알로라|가라르|히스이|팔데아)\s+(.+)$/;
+
+      function $(id) { return document.getElementById(id); }
+
+      function safeGet(key, fallback) {
+        try {
+          var v = window.localStorage.getItem(key);
+          return v ? JSON.parse(v) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+      function safeSet(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {}
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? '' : str).replace(/[&<>"']/g, function (s) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s];
+        });
+      }
+      function escapeAttr(str) {
+        return String(str == null ? '' : str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      }
+
+      var toastTimer = null;
+      function showToast(msg, icon) {
+        var t = $('toast');
+        if (!t) return;
+        $('toast-msg').textContent = msg;
+        $('toast-icon').textContent = icon || '✅';
+        t.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.add('hidden'); }, 3200);
+      }
+
+      function initTheme() {
+        var saved = null;
+        try { saved = window.localStorage.getItem(STORAGE_KEYS.THEME); } catch (e) {}
+        if (saved === 'dark') document.documentElement.classList.add('dark');
+        else if (saved === 'light') document.documentElement.classList.remove('dark');
+        else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.classList.add('dark');
+        }
+      }
+      window.toggleTheme = function () {
+        var isDark = document.documentElement.classList.toggle('dark');
+        try { window.localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light'); } catch (e) {}
+      };
+
+      function normalizeRegionName(raw) {
+        var s = String(raw || '').trim().replace(/\s+/g, ' ');
+        if (!s) return '';
+        var m = s.match(REGION_PREFIX_RE);
+        if (m) return m[2].trim() + '(' + m[1] + ')';
+        return s;
+      }
+
+      function lookupStardust(rawName, explicitVal) {
+        var num = parseInt(explicitVal, 10);
+        if (!isNaN(num) && num > 0) return num;
+        var name = String(rawName || '').trim();
+        var norm = normalizeRegionName(name);
+        if (DEFAULT_STARDUST_BONUS[name]) return DEFAULT_STARDUST_BONUS[name];
+        if (DEFAULT_STARDUST_BONUS[norm]) return DEFAULT_STARDUST_BONUS[norm];
+        return 0;
+      }
+
+      // 용도 구분배지 HTML 생성
+      function renderRoleBadges(roleStr) {
+        var parts = String(roleStr || '도감용').split(/[,/·]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+        if (parts.length === 0) parts = ['도감용'];
+        return parts.map(function (p) {
+          var cls = 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+          var icon = '📘';
+          if (p.indexOf('레이드') >= 0) {
+            cls = 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800';
+            icon = '⚔️';
+          } else if (p.indexOf('PvP') >= 0 || p.indexOf('슈퍼') >= 0 || p.indexOf('하이퍼') >= 0) {
+            cls = 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800';
+            icon = '🥊';
+          } else if (p.indexOf('마스터') >= 0) {
+            cls = 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800';
+            icon = '👑';
+          } else if (p.indexOf('메가') >= 0 || p.indexOf('원시') >= 0) {
+            cls = 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200 dark:bg-fuchsia-950/60 dark:text-fuchsia-300 dark:border-fuchsia-800';
+            icon = '🧬';
+          } else if (p.indexOf('체육관') >= 0) {
+            cls = 'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800';
+            icon = '🛡️';
+          }
+          return '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold border ' + cls + '">' + icon + ' ' + escapeHtml(p) + '</span>';
+        }).join('');
+      }
+
+      // 모래보너스 배지 HTML 생성
+      function renderStardustBadge(stardust, isShadow, showStarPiece) {
+        var val = parseInt(stardust, 10) || 0;
+        if (val <= 0) return '';
+        if (isShadow) {
+          return '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold border bg-slate-100 text-slate-500 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700" title="그림자 포켓몬은 기본 모래(100) 적용">💎 그림자 모래100</span>';
+        }
+        var extra = showStarPiece ? (' (별조각 ' + Math.round(val * 1.5).toLocaleString() + ')') : '';
+        return '<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold border bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/50 dark:text-amber-300 dark:border-amber-700">💎 모래 +' + val.toLocaleString() + extra + '</span>';
+      }
+
+      function normalizeTier(t) {
+        var name = String(t.name || '').trim();
+        var fast = t.fast || t.fastMove || '-';
+        var charged = t.charged || t.chargedMove || '-';
+        var isLegacy = t.isLegacy || (typeof charged === 'string' && charged.indexOf('*') >= 0) || (typeof fast === 'string' && fast.indexOf('*') >= 0);
+        var altCharged = t.altCharged || t.fallbackMove || '-';
+        var stardust = lookupStardust(name, t.stardust);
+        return {
+          name: name,
+          tier: t.tier || 'C',
+          role: t.role || '도감용',
+          keepCount: Math.max(1, parseInt(t.keepCount, 10) || 1),
+          stardust: stardust,
+          fast: fast,
+          charged: charged,
+          altCharged: altCharged,
+          isLegacy: isLegacy,
+          note: t.note || ''
+        };
+      }
+
+      function loadData() {
+        initTheme();
+        var loadedTiers = safeGet(STORAGE_KEYS.TIERS, null);
+        state.tiers = (Array.isArray(loadedTiers) && loadedTiers.length > 0 ? loadedTiers : DEFAULT_TIERS).map(normalizeTier);
+
+        var loadedPreEvo = safeGet(STORAGE_KEYS.PREEVO, null);
+        preEvoMap = (loadedPreEvo && typeof loadedPreEvo === 'object' && Object.keys(loadedPreEvo).length > 0)
+          ? Object.assign({}, loadedPreEvo)
+          : Object.assign({}, DEFAULT_PREEVO);
+
+        try {
+          state.tierDate = window.localStorage.getItem(STORAGE_KEYS.TIER_DATE) || DB_DATE;
+        } catch (e) {
+          state.tierDate = DB_DATE;
+        }
+
+        var loadedAcc = safeGet(STORAGE_KEYS.ACCOUNTS, null);
+        state.accounts = Array.isArray(loadedAcc) && loadedAcc.length > 0 ? loadedAcc : [{ id: 'acc_main', name: '본계정' }];
+
+        var loadedBoxes = safeGet(STORAGE_KEYS.BOXES, {});
+        state.boxes = (loadedBoxes && typeof loadedBoxes === 'object') ? loadedBoxes : {};
+
+        state.accounts.forEach(function (a) {
+          if (!Array.isArray(state.boxes[a.id])) state.boxes[a.id] = [];
+        });
+
+        var savedActive = null;
+        try { savedActive = window.localStorage.getItem(STORAGE_KEYS.ACTIVE); } catch (e) {}
+        state.activeAccountId = state.accounts.some(function (a) { return a.id === savedActive; })
+          ? savedActive
+          : state.accounts[0].id;
+      }
+
+      function saveBoxes() {
+        safeSet(STORAGE_KEYS.ACCOUNTS, state.accounts);
+        safeSet(STORAGE_KEYS.BOXES, state.boxes);
+        try { window.localStorage.setItem(STORAGE_KEYS.ACTIVE, state.activeAccountId); } catch (e) {}
+      }
+
+      function saveTiers(newDate) {
+        if (newDate) state.tierDate = newDate;
+        safeSet(STORAGE_KEYS.TIERS, state.tiers);
+        safeSet(STORAGE_KEYS.PREEVO, preEvoMap);
+        try { window.localStorage.setItem(STORAGE_KEYS.TIER_DATE, state.tierDate); } catch (e) {}
+      }
+
+      function getCurrentBox() {
+        if (!Array.isArray(state.boxes[state.activeAccountId])) state.boxes[state.activeAccountId] = [];
+        return state.boxes[state.activeAccountId];
+      }
+
+      function applyRegion(rawName, region) {
+        var name = String(rawName || '').trim();
+        if (!name || !region) return name;
+        if (/\((알로라|가라르|히스이|팔데아)\)$/.test(name)) return name;
+        return name + '(' + region + ')';
+      }
+
+      function resolveEvolutionTargets(rawName) {
+        var name = String(rawName || '').trim();
+        var mapped = preEvoMap[name];
+        if (!mapped) return [];
+        if (Array.isArray(mapped)) {
+          return mapped.map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+        }
+        return [String(mapped).trim()].filter(Boolean);
+      }
+
+      function resolveEvolution(rawName) {
+        var name = String(rawName || '').trim();
+        var targets = resolveEvolutionTargets(name);
+        if (targets.length > 0) {
+          return { inputName: name, resolvedName: targets[0], targets: targets, isPreEvo: true, isBranch: targets.length > 1 };
+        }
+        return { inputName: name, resolvedName: name, targets: [name], isPreEvo: false, isBranch: false };
+      }
+
+      function getTierInfo(rawName) {
+        var evo = resolveEvolution(rawName);
+        var found = state.tiers.find(function (t) { return t.name === evo.resolvedName; })
+          || state.tiers.find(function (t) { return t.name === evo.inputName; });
+        var directDust = lookupStardust(evo.inputName, 0);
+        if (found) {
+          return Object.assign({}, found, {
+            stardust: found.stardust || directDust,
+            matchedFrom: evo.isPreEvo ? evo.inputName : null,
+            branchTargets: evo.isBranch ? evo.targets : null,
+            unregistered: false
+          });
+        }
+        return {
+          name: evo.inputName,
+          tier: 'C',
+          role: '도감용',
+          keepCount: 1,
+          stardust: directDust,
+          fast: '-',
+          charged: '-',
+          altCharged: '-',
+          isLegacy: false,
+          note: directDust > 0 ? ('모래보너스 포켓몬 (기본 ' + directDust.toLocaleString() + ' 별의모래)') : 'DB 미등록 포켓몬 (도감/수집용 1마리 권장)',
+          matchedFrom: null,
+          unregistered: true
+        };
+      }
+
+      // 자동 분류 엔진
+      function classifyBox() {
+        var box = getCurrentBox();
+        var map = {};
+        var byFamily = {};
+
+        box.forEach(function (item) {
+          var atk = parseInt(item.atk, 10) || 0;
+          var def = parseInt(item.def, 10) || 0;
+          var hp = parseInt(item.hp, 10) || 0;
+          var sum = atk + def + hp;
+          var pct = Math.round((sum / 45) * 100);
+          var isHundo = sum === 45;
+          var isPvp = atk <= 5 && def >= 12 && hp >= 12;
+          var t = getTierInfo(item.name);
+
+          var score = sum;
+          if (item.locked) score += 1000;
+          if (isHundo) score += 200;
+          if (item.shadow) score += 80;
+          if (item.shiny) score += 60;
+          if (item.xxl) score += 30;
+          if (t.role.indexOf('PvP') >= 0 && isPvp) score += 120;
+
+          map[item.id] = {
+            tier: t,
+            ivSum: sum,
+            ivPct: pct,
+            isHundo: isHundo,
+            isPvp: isPvp,
+            score: score,
+            status: 'TRANSFER',
+            label: '박사행',
+            reason: '기준 미달'
+          };
+
+          if (!byFamily[t.name]) byFamily[t.name] = [];
+          byFamily[t.name].push(item);
+        });
+
+        Object.keys(byFamily).forEach(function (family) {
+          var list = byFamily[family].slice().sort(function (a, b) { return map[b.id].score - map[a.id].score; });
+          var t = getTierInfo(family);
+          var maxKeep = Math.max(1, parseInt(t.keepCount, 10) || 1);
+          var kept = 0;
+
+          list.forEach(function (item) {
+            var info = map[item.id];
+            if (item.locked) {
+              info.status = 'LOCKED';
+              info.label = '강제 킵(잠금)';
+              info.reason = '수동 잠금으로 보호됨';
+              kept++;
+              return;
+            }
+            if (info.isHundo) {
+              info.status = 'KEEP';
+              info.label = '필수 육성(킵)';
+              info.reason = '4성(100%) 완벽 개체';
+              kept++;
+              return;
+            }
+            if (t.role.indexOf('도감') >= 0 || t.tier === 'C') {
+              if (kept < maxKeep) {
+                info.status = 'COLLECT';
+                info.label = '도감/수집용';
+                info.reason = '도감/수집용 최고 개체 1마리 유지';
+                kept++;
+              } else if (item.shiny || item.xxl) {
+                info.status = 'COLLECT';
+                info.label = '도감/수집용';
+                info.reason = item.shiny ? '이로치 수집용 보관' : '쇼케이스 XXL 보관';
+              } else {
+                info.status = 'OVER_LIMIT';
+                info.label = '중복 초과(정리 추천)';
+                info.reason = t.name + ' 권장 ' + maxKeep + '마리 초과';
+              }
+              return;
+            }
+            if (kept < maxKeep) {
+              if (t.role.indexOf('PvP') >= 0 && info.isPvp) {
+                info.status = 'KEEP';
+                info.label = '필수 육성(킵)';
+                info.reason = 'PvP 추천 저공격·고방체';
+                kept++;
+              } else if (item.shadow || item.shiny || info.ivPct >= 82 || kept === 0) {
+                info.status = 'KEEP';
+                info.label = '필수 육성(킵)';
+                info.reason = item.shadow ? '실전 그림자 개체' : (t.role + ' 권장 ' + maxKeep + '마리 내 상위');
+                kept++;
+              } else {
+                info.status = 'TRANSFER';
+                info.label = '박사행';
+                info.reason = '개체값 낮음 (' + info.ivPct + '%)';
+              }
+            } else {
+              if (item.shiny) {
+                info.status = 'COLLECT';
+                info.label = '도감/수집용';
+                info.reason = '이로치 희귀 개체 보관';
+              } else if (item.xxl) {
+                info.status = 'COLLECT';
+                info.label = '도감/수집용';
+                info.reason = '쇼케이스 XXL 보관';
+              } else {
+                info.status = 'OVER_LIMIT';
+                info.label = '중복 초과(정리 추천)';
+                info.reason = t.name + ' 권장 ' + maxKeep + '마리 초과';
+              }
+            }
+          });
+        });
+
+        return map;
+      }
+
+      function renderMovesHTML(t) {
+        var hasLegacy = t.isLegacy || (String(t.charged).indexOf('*') >= 0) || (String(t.fast).indexOf('*') >= 0);
+        var legacyBadge = hasLegacy
+          ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 text-[10px] font-bold">★레거시</span>'
+          : '';
+        var altHtml = (hasLegacy && t.altCharged && t.altCharged !== '-')
+          ? '<span class="text-[10px] text-slate-500 dark:text-slate-400">(차선책: <strong>' + escapeHtml(t.altCharged) + '</strong>)</span>'
+          : '';
+        return (
+          '<div class="bg-slate-50 dark:bg-slate-950/80 rounded-xl p-2.5 text-[11px] space-y-1 border border-slate-100 dark:border-slate-800">' +
+            '<div class="flex flex-wrap items-center gap-1.5">' +
+              '<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 text-[10px] font-bold">노말 기술</span>' +
+              '<span class="font-semibold">' + escapeHtml(t.fast || '-') + '</span>' +
+            '</div>' +
+            '<div class="flex flex-wrap items-center gap-1.5">' +
+              '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300 text-[10px] font-bold">스페셜 기술</span>' +
+              '<span class="font-semibold">' + escapeHtml(t.charged || '-') + '</span>' +
+              legacyBadge + altHtml +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderAll() {
+        var cls = classifyBox();
+        $('header-db-date').textContent = state.tierDate;
+        $('tier-db-date').textContent = state.tierDate;
+        $('tier-db-count').textContent = state.tiers.length;
+        $('preevo-count').textContent = Object.keys(preEvoMap).length;
+        renderAccountBar();
+        renderStats(cls);
+        renderBoxList(cls);
+        renderCatchResult();
+        renderDynamicFilter(cls);
+        updateTierFilterUI();
+        renderTierList();
+        updateTierImportModeUI();
+        updateRegionButtons('.in-region-btn', state.inRegion);
+        updateRegionButtons('.catch-region-btn', state.catchRegion);
+        updateRegionButtons('.ocr-region-btn', state.ocrRegion);
+        updateStatusChips();
+      }
+
+      function updateTierImportModeUI() {
+        var mBtn = $('mode-merge-btn');
+        var rBtn = $('mode-replace-btn');
+        if (!mBtn || !rBtn) return;
+        if (state.tierImportMode === 'merge') {
+          mBtn.className = 'py-2 rounded-lg text-[11px] font-bold transition bg-blue-600 text-white shadow-sm';
+          rBtn.className = 'py-2 rounded-lg text-[11px] font-bold transition text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800';
+        } else {
+          mBtn.className = 'py-2 rounded-lg text-[11px] font-bold transition text-slate-600 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800';
+          rBtn.className = 'py-2 rounded-lg text-[11px] font-bold transition bg-amber-600 text-white shadow-sm';
+        }
+      }
+
+      window.setTierImportMode = function (mode) {
+        state.tierImportMode = mode === 'replace' ? 'replace' : 'merge';
+        updateTierImportModeUI();
+      };
+
+      function renderAccountBar() {
+        var bar = $('account-bar');
+        bar.innerHTML = state.accounts.map(function (acc) {
+          var active = acc.id === state.activeAccountId;
+          var count = (state.boxes[acc.id] || []).length;
+          return (
+            '<div class="inline-flex items-center rounded-full border shrink-0 transition ' +
+            (active ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700') + '">' +
+              '<button type="button" onclick="switchAccount(\'' + escapeAttr(acc.id) + '\')" class="pl-3 pr-2 py-1 text-xs font-semibold">' +
+                escapeHtml(acc.name) + ' <span class="opacity-75">(' + count + ')</span>' +
+              '</button>' +
+              (active ? '<button type="button" onclick="openAccountModal(\'edit\')" class="pr-2.5 pl-0.5 py-1 text-[11px] opacity-85 hover:opacity-100" title="이름 변경/삭제">✎</button>' : '') +
+            '</div>'
+          );
+        }).join('');
+        var activeAcc = state.accounts.find(function (a) { return a.id === state.activeAccountId; });
+        $('stat-account-name').textContent = activeAcc ? activeAcc.name : '본계정';
+      }
+
+      function renderStats(cls) {
+        var box = getCurrentBox();
+        var keep = 0, collect = 0, transfer = 0;
+        box.forEach(function (item) {
+          var st = cls[item.id] ? cls[item.id].status : 'TRANSFER';
+          if (st === 'KEEP' || st === 'LOCKED') keep++;
+          else if (st === 'COLLECT') collect++;
+          else transfer++;
+        });
+        $('stat-total').textContent = box.length;
+        $('stat-keep').textContent = keep;
+        $('stat-collect').textContent = collect;
+        $('stat-transfer').textContent = transfer;
+        $('tab-badge-box').textContent = box.length;
+        $('mob-badge-box').textContent = box.length;
+      }
+
+      function renderBoxList(cls) {
+        var listEl = $('box-list');
+        var emptyEl = $('box-empty');
+        var q = ($('box-search').value || '').trim().toLowerCase();
+        var box = getCurrentBox();
+
+        var filtered = box.filter(function (item) {
+          var info = cls[item.id];
+          if (!info) return false;
+          if (state.statusFilter === 'STARDUST') {
+            if (!info.tier.stardust || info.tier.stardust <= 0) return false;
+          } else if (state.statusFilter !== 'all' && info.status !== state.statusFilter) {
+            return false;
+          }
+          if (q) {
+            var hit = item.name.toLowerCase().indexOf(q) >= 0
+              || info.tier.name.toLowerCase().indexOf(q) >= 0
+              || info.tier.role.toLowerCase().indexOf(q) >= 0;
+            if (!hit) return false;
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        listEl.innerHTML = filtered.map(function (item) {
+          var info = cls[item.id];
+          var t = info.tier;
+          var badgeCls = info.status === 'LOCKED' ? 'bg-indigo-100 text-indigo-700 border-indigo-200 dark:bg-indigo-900/50 dark:text-indigo-300 dark:border-indigo-800'
+            : info.status === 'KEEP' ? 'bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800'
+            : info.status === 'COLLECT' ? 'bg-sky-100 text-sky-700 border-sky-200 dark:bg-sky-900/50 dark:text-sky-300 dark:border-sky-800'
+            : info.status === 'OVER_LIMIT' ? 'bg-orange-100 text-orange-700 border-orange-200 dark:bg-orange-900/50 dark:text-orange-300 dark:border-orange-800'
+            : 'bg-rose-100 text-rose-700 border-rose-200 dark:bg-rose-900/50 dark:text-rose-300 dark:border-rose-800';
+
+          var roleBadges = renderRoleBadges(t.role);
+          var dustBadge = renderStardustBadge(t.stardust, item.shadow, false);
+
+          var tags = [
+            item.cp ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[10px] font-semibold">CP ' + item.cp + '</span>' : '',
+            item.shadow ? '<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 dark:bg-purple-900/50 dark:text-purple-300 text-[10px] font-semibold">그림자</span>' : '',
+            item.shiny ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300 text-[10px] font-semibold">✨ 이로치</span>' : '',
+            item.xxl ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300 text-[10px] font-semibold">XXL</span>' : '',
+            info.isHundo ? '<span class="px-1.5 py-0.5 rounded bg-rose-500 text-white text-[10px] font-bold">4* 100%</span>' : '',
+            info.isPvp ? '<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 text-[10px] font-semibold">PvP후보</span>' : ''
+          ].filter(Boolean).join('');
+
+          var evoLine = t.matchedFrom
+            ? '<div class="text-[10px] font-semibold text-blue-600 dark:text-blue-400">진화 전: ' + escapeHtml(t.matchedFrom) + ' → ' + escapeHtml(t.name) + '</div>'
+            : '';
+
+          return (
+            '<div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div class="min-w-0">' +
+                  '<div class="flex flex-wrap items-center gap-1.5">' +
+                    '<span class="font-bold text-sm sm:text-base">' + escapeHtml(item.name) + '</span>' +
+                    '<span class="text-xs font-mono font-semibold text-slate-600 dark:text-slate-300">' + item.atk + '/' + item.def + '/' + item.hp + ' (' + info.ivPct + '%)</span>' +
+                    '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ' + badgeCls + '">' + escapeHtml(info.label) + '</span>' +
+                  '</div>' +
+                  '<div class="flex flex-wrap items-center gap-1 mt-1">' +
+                    '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900">' + escapeHtml(t.tier) + '티어</span>' +
+                    roleBadges +
+                    dustBadge +
+                  '</div>' +
+                  evoLine +
+                  '<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">' + escapeHtml(info.reason) + ' (권장 ' + t.keepCount + '마리)</p>' +
+                '</div>' +
+                '<div class="flex items-center gap-1 shrink-0">' +
+                  '<button type="button" onclick="toggleLock(\'' + escapeAttr(item.id) + '\')" class="px-2 py-1 rounded-lg text-[11px] font-semibold border transition ' +
+                    (item.locked ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700') + '">' +
+                    (item.locked ? '🔒 킵' : '잠금') +
+                  '</button>' +
+                  '<button type="button" onclick="deleteItem(\'' + escapeAttr(item.id) + '\')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40" title="삭제">✕</button>' +
+                '</div>' +
+              '</div>' +
+              (tags ? '<div class="flex flex-wrap gap-1">' + tags + '</div>' : '') +
+              renderMovesHTML(t) +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderCatchResult() {
+        var typed = ($('catch-search').value || '').trim();
+        var raw = applyRegion(typed, state.catchRegion);
+        var q = raw.toLowerCase();
+        var container = $('catch-result');
+        var box = getCurrentBox();
+        var matches = [];
+
+        if (!q) {
+          matches = state.tiers.slice(0, 6);
+        } else {
+          var evo = resolveEvolution(raw);
+          if (evo.isPreEvo && evo.targets && evo.targets.length > 0) {
+            matches = evo.targets.map(function (targetName) {
+              var found = state.tiers.find(function (t) { return t.name === targetName; });
+              var d = lookupStardust(evo.inputName, 0);
+              if (found) {
+                return Object.assign({}, found, { stardust: found.stardust || d, matchedFrom: evo.inputName, branchTargets: evo.isBranch ? evo.targets : null, unregistered: false });
+              }
+              return { name: targetName, tier: 'C', role: '도감용', keepCount: 1, stardust: d, fast: '-', charged: '-', altCharged: '-', isLegacy: false, note: '미등록 분기 진화체', matchedFrom: evo.inputName, branchTargets: evo.isBranch ? evo.targets : null, unregistered: true };
+            });
+          } else {
+            matches = state.tiers.filter(function (t) {
+              return t.name.toLowerCase().indexOf(q) >= 0 || t.role.toLowerCase().indexOf(q) >= 0;
+            });
+            Object.keys(preEvoMap).forEach(function (pre) {
+              if (pre.toLowerCase().indexOf(q) >= 0) {
+                var info = getTierInfo(pre);
+                if (!matches.some(function (m) { return m.name === info.name; })) matches.push(info);
+              }
+            });
+            if (matches.length === 0 && lookupStardust(raw, 0) > 0) {
+              matches.push(getTierInfo(raw));
+            }
+          }
+        }
+
+        if (matches.length === 0 && raw) {
+          container.innerHTML =
+            '<div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">' +
+              '<div class="flex items-center justify-between"><span class="font-bold text-base">' + escapeHtml(raw) + '</span>' +
+              '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800">도감·수집용</span></div>' +
+              '<p class="text-xs text-slate-500 dark:text-slate-400">티어 DB에 없는 포켓몬입니다. 필요하면 아래 버튼으로 추가할 수 있습니다.</p>' +
+              '<button type="button" onclick="openTierModal(\'' + escapeAttr(raw) + '\', true)" class="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold">+ 티어 DB에 추가</button>' +
+            '</div>';
+          return;
+        }
+
+        container.innerHTML = matches.map(function (t) {
+          var isTop = t.tier === 'S+' || t.tier === 'S';
+          var isMid = t.tier === 'A+' || t.tier === 'A';
+          var hasDust = (t.stardust || 0) > 0;
+          var vLabel = isTop ? '필수 포획' : (isMid ? '추천 포획' : (hasDust ? '모래 파밍 필수!' : (t.tier === 'B' ? '도감·수집용' : '패스 가능')));
+          var vCls = isTop ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/50 dark:text-emerald-300 dark:border-emerald-800'
+            : isMid ? 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/50 dark:text-blue-300 dark:border-blue-800'
+            : hasDust ? 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900/50 dark:text-amber-300 dark:border-amber-700'
+            : t.tier === 'B' ? 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/50 dark:text-amber-300 dark:border-amber-800'
+            : 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+          var owned = box.filter(function (b) { return getTierInfo(b.name).name === t.name; }).length;
+          var preLine = t.matchedFrom
+            ? '<div class="text-[11px] font-semibold text-blue-600 dark:text-blue-400">' + (t.branchTargets ? '분기 진화: ' : '진화 전: ') + escapeHtml(t.matchedFrom) + ' → ' + escapeHtml(t.name) + '</div>'
+            : '';
+
+          return (
+            '<div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div>' +
+                  '<div class="flex flex-wrap items-center gap-1.5">' +
+                    '<span class="font-bold text-base">' + escapeHtml(t.name) + '</span>' +
+                    '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900">' + escapeHtml(t.tier) + '티어</span>' +
+                  '</div>' +
+                  '<div class="flex flex-wrap items-center gap-1 mt-1">' +
+                    renderRoleBadges(t.role) +
+                    renderStardustBadge(t.stardust, false, true) +
+                  '</div>' +
+                  preLine +
+                  '<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">권장 보유: <strong>' + t.keepCount + '마리</strong> · 내 보유: <strong>' + owned + '마리</strong></p>' +
+                '</div>' +
+                '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0 ' + vCls + '">' + vLabel + '</span>' +
+              '</div>' +
+              (t.note ? '<p class="text-xs text-slate-700 dark:text-slate-300">' + escapeHtml(t.note) + '</p>' : '') +
+              renderMovesHTML(t) +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderDynamicFilter(cls) {
+        var box = getCurrentBox();
+        var trSet = {}, kpSet = {};
+        box.forEach(function (item) {
+          var st = cls[item.id] ? cls[item.id].status : '';
+          if (st === 'OVER_LIMIT' || st === 'TRANSFER') trSet[item.name] = true;
+          if (st === 'KEEP' || st === 'LOCKED') kpSet[item.name] = true;
+        });
+        var trNames = Object.keys(trSet);
+        var kpNames = Object.keys(kpSet);
+        $('dyn-transfer-code').textContent = trNames.length ? trNames.join(',') : '등록된 정리 대상이 없습니다.';
+        $('dyn-keep-code').textContent = kpNames.length ? kpNames.join(',') : '등록된 킵 대상이 없습니다.';
+      }
+
+      // ==================== 티어 DB 검색·필터·정렬 (기본 숨김) ====================
+      function updateTierFilterUI() {
+        document.querySelectorAll('.tier-grade-chip').forEach(function (btn) {
+          var act = btn.getAttribute('data-tier-filter') === state.tierFilterGrade;
+          btn.className = 'tier-grade-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition ' +
+            (act ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700');
+        });
+        document.querySelectorAll('.tier-role-chip').forEach(function (btn) {
+          var act = btn.getAttribute('data-role-filter') === state.tierFilterRole;
+          btn.className = 'tier-role-chip px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition ' +
+            (act ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700');
+        });
+        var dBtn = $('tier-dust-only-btn');
+        if (dBtn) {
+          dBtn.className = 'px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition ' +
+            (state.tierDustOnly
+              ? 'bg-amber-500 text-white border-amber-500'
+              : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800');
+        }
+        var toggleAllBtn = $('tier-toggle-all-btn');
+        if (toggleAllBtn) {
+          toggleAllBtn.textContent = state.tierShowAll ? '목록 접기' : '전체 보기';
+        }
+      }
+
+      window.toggleTierDustOnly = function () {
+        state.tierDustOnly = !state.tierDustOnly;
+        updateTierFilterUI();
+        renderTierList();
+      };
+
+      window.toggleTierShowAll = function () {
+        state.tierShowAll = !state.tierShowAll;
+        updateTierFilterUI();
+        renderTierList();
+      };
+
+      window.resetTierFilters = function () {
+        $('tier-search').value = '';
+        state.tierFilterGrade = 'ALL';
+        state.tierFilterRole = 'ALL';
+        state.tierDustOnly = false;
+        state.tierShowAll = false;
+        $('tier-sort').value = 'tier_desc';
+        updateTierFilterUI();
+        renderTierList();
+      };
+
+      function renderTierList() {
+        var qRaw = ($('tier-search').value || '').trim();
+        var q = qRaw.toLowerCase();
+        var sortMode = ($('tier-sort') && $('tier-sort').value) || 'tier_desc';
+        var hasCondition = Boolean(q) || state.tierFilterGrade !== 'ALL' || state.tierFilterRole !== 'ALL' || state.tierDustOnly || state.tierShowAll;
+        var resultBar = $('tier-result-bar');
+        var listEl = $('tier-list');
+
+        if (!hasCondition) {
+          resultBar.classList.add('hidden');
+          listEl.innerHTML =
+            '<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center border border-dashed border-slate-300 dark:border-slate-700">' +
+              '<div class="text-2xl mb-1.5">🔎</div>' +
+              '<p class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">티어 DB 목록이 숨겨져 있습니다 (총 ' + state.tiers.length + '종)</p>' +
+              '<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">위 검색창에 이름을 입력하거나 티어·용도·모래보너스 필터를 선택하세요.</p>' +
+            '</div>';
+          return;
+        }
+
+        var evo = resolveEvolution(qRaw);
+        var list = state.tiers.filter(function (t) {
+          if (state.tierFilterGrade !== 'ALL' && t.tier !== state.tierFilterGrade) return false;
+          if (state.tierFilterRole !== 'ALL') {
+            if (state.tierFilterRole === '메가') {
+              if (t.role.indexOf('메가') < 0 && t.role.indexOf('원시') < 0) return false;
+            } else if (t.role.indexOf(state.tierFilterRole) < 0) {
+              return false;
+            }
+          }
+          if (state.tierDustOnly && (!t.stardust || t.stardust <= 0)) return false;
+
+          if (q) {
+            var hit = t.name.toLowerCase().indexOf(q) >= 0
+              || t.role.toLowerCase().indexOf(q) >= 0
+              || (t.fast || '').toLowerCase().indexOf(q) >= 0
+              || (t.charged || '').toLowerCase().indexOf(q) >= 0
+              || (t.note || '').toLowerCase().indexOf(q) >= 0;
+            if (!hit && !(evo.isPreEvo && evo.targets && evo.targets.indexOf(t.name) >= 0)) {
+              return false;
+            }
+          }
+          return true;
+        });
+
+        list = list.slice().sort(function (a, b) {
+          if (sortMode === 'name_asc') return a.name.localeCompare(b.name, 'ko');
+          if (sortMode === 'keep_desc') return (b.keepCount - a.keepCount) || ((TIER_RANK_MAP[b.tier] || 0) - (TIER_RANK_MAP[a.tier] || 0));
+          if (sortMode === 'dust_desc') return ((b.stardust || 0) - (a.stardust || 0)) || a.name.localeCompare(b.name, 'ko');
+          return ((TIER_RANK_MAP[b.tier] || 0) - (TIER_RANK_MAP[a.tier] || 0)) || a.name.localeCompare(b.name, 'ko');
+        });
+
+        resultBar.classList.remove('hidden');
+        $('tier-result-count').textContent = '검색 결과 ' + list.length + '종';
+
+        if (list.length === 0) {
+          listEl.innerHTML =
+            '<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center border border-slate-200 dark:border-slate-800">' +
+              '<p class="text-xs font-semibold text-slate-500 dark:text-slate-400">조건에 맞는 포켓몬이 없습니다.</p>' +
+            '</div>';
+          return;
+        }
+
+        listEl.innerHTML = list.map(function (t) {
+          return (
+            '<div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div class="min-w-0">' +
+                  '<div class="flex flex-wrap items-center gap-1.5">' +
+                    '<span class="font-bold text-sm">' + escapeHtml(t.name) + '</span>' +
+                    '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900">' + escapeHtml(t.tier) + '</span>' +
+                    '<span class="text-[11px] text-slate-500 dark:text-slate-400">권장 ' + t.keepCount + '마리</span>' +
+                  '</div>' +
+                  '<div class="flex flex-wrap items-center gap-1 mt-1">' +
+                    renderRoleBadges(t.role) +
+                    renderStardustBadge(t.stardust, false, false) +
+                  '</div>' +
+                  (t.note ? '<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">' + escapeHtml(t.note) + '</p>' : '') +
+                '</div>' +
+                '<button type="button" onclick="openTierModal(\'' + escapeAttr(t.name) + '\', false)" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 shrink-0">수정</button>' +
+              '</div>' +
+              renderMovesHTML(t) +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      // 커스텀 자동완성 칩
+      function renderAutocomplete(inputId, boxId) {
+        var input = $(inputId);
+        var chipBox = $(boxId);
+        if (!input || !chipBox) return;
+        var q = (input.value || '').trim().toLowerCase();
+        if (q.length < 1) {
+          chipBox.classList.add('hidden');
+          chipBox.innerHTML = '';
+          return;
+        }
+        var items = [];
+        var seen = {};
+        Object.keys(preEvoMap).forEach(function (pre) {
+          if (pre.toLowerCase().indexOf(q) >= 0 && !seen[pre]) {
+            seen[pre] = true;
+            var targetVal = Array.isArray(preEvoMap[pre]) ? preEvoMap[pre].join('/') : preEvoMap[pre];
+            items.push({ label: pre + ' → ' + targetVal, value: pre });
+          }
+        });
+        state.tiers.forEach(function (t) {
+          if (t.name.toLowerCase().indexOf(q) >= 0 && !seen[t.name]) {
+            seen[t.name] = true;
+            items.push({ label: t.name, value: t.name });
+          }
+        });
+        var top = items.slice(0, 6);
+        if (top.length === 0) {
+          chipBox.classList.add('hidden');
+          chipBox.innerHTML = '';
+          return;
+        }
+        chipBox.classList.remove('hidden');
+        chipBox.innerHTML = top.map(function (c) {
+          return '<button type="button" onclick="pickAutocomplete(\'' + inputId + '\', \'' + boxId + '\', \'' + escapeAttr(c.value) + '\')" ' +
+            'class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300 border border-blue-200 dark:border-blue-800 shrink-0">' +
+            escapeHtml(c.label) + '</button>';
+        }).join('');
+      }
+
+      window.pickAutocomplete = function (inputId, boxId, val) {
+        var input = $(inputId);
+        if (!input) return;
+        input.value = val;
+        $(boxId).classList.add('hidden');
+        input.dispatchEvent(new Event('input'));
+      };
+
+      function updateRegionButtons(selector, activeVal) {
+        document.querySelectorAll(selector).forEach(function (btn) {
+          var isAct = (btn.getAttribute('data-region') || '') === activeVal;
+          btn.className = selector.slice(1) + ' px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 border transition ' +
+            (isAct ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-700');
+        });
+      }
+
+      function updateStatusChips() {
+        document.querySelectorAll('.status-chip').forEach(function (btn) {
+          var isAct = btn.getAttribute('data-status') === state.statusFilter;
+          btn.className = 'status-chip px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 border transition ' +
+            (isAct ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-900 dark:border-white'
+              : 'bg-white text-slate-600 border-slate-200 dark:bg-slate-900 dark:text-slate-300 dark:border-slate-800');
+        });
+      }
+
+      function switchTab(tab) {
+        state.currentTab = tab;
+        document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.add('hidden'); });
+        var target = $('tab-' + tab);
+        if (target) target.classList.remove('hidden');
+
+        document.querySelectorAll('.tab-btn').forEach(function (btn) {
+          var active = btn.getAttribute('data-tab') === tab;
+          if (active) {
+            btn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+            btn.classList.remove('text-slate-600', 'dark:text-slate-400');
+          } else {
+            btn.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
+            btn.classList.add('text-slate-600', 'dark:text-slate-400');
+          }
+        });
+      }
+
+      // ==================== 티어 DB 병합 / 덮어쓰기 ====================
+      function parseTierPayload(rawData) {
+        var list = Array.isArray(rawData) ? rawData : (Array.isArray(rawData.tiers) ? rawData.tiers : null);
+        var evoObj = (rawData && rawData.preEvoMap && typeof rawData.preEvoMap === 'object') ? rawData.preEvoMap : null;
+        if ((!list || list.length === 0) && (!evoObj || Object.keys(evoObj).length === 0)) {
+          return null;
+        }
+        var validTiers = (list || []).filter(function (x) { return x && x.name; }).map(normalizeTier);
+        return {
+          tiers: validTiers,
+          preEvoMap: evoObj || {},
+          updatedAt: (rawData && (rawData.updatedAt || rawData.dbDate)) || todayStr()
+        };
+      }
+
+      function applyTierMerge(payload) {
+        var added = 0, updated = 0, evoAdded = 0;
+
+        Object.keys(payload.preEvoMap).forEach(function (k) {
+          var key = String(k).trim();
+          var rawVal = payload.preEvoMap[k];
+          if (!key || !rawVal) return;
+          if (!Object.prototype.hasOwnProperty.call(preEvoMap, key)) evoAdded++;
+          if (Array.isArray(rawVal)) {
+            preEvoMap[key] = rawVal.map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+          } else {
+            preEvoMap[key] = String(rawVal).trim();
+          }
+        });
+
+        payload.tiers.forEach(function (entry) {
+          var idx = state.tiers.findIndex(function (x) { return x.name === entry.name; });
+          if (idx >= 0) {
+            state.tiers[idx] = entry;
+            updated++;
+          } else {
+            state.tiers.push(entry);
+            added++;
+          }
+        });
+
+        saveTiers(payload.updatedAt);
+        renderAll();
+        showToast('병합 완료: 새로 추가 ' + added + '종, 업데이트 ' + updated + '종, 진화매핑 +' + evoAdded + '개', '🎉');
+      }
+
+      function applyTierReplace(payload) {
+        state.tiers = payload.tiers.length > 0 ? payload.tiers : DEFAULT_TIERS.map(normalizeTier);
+        preEvoMap = Object.keys(payload.preEvoMap).length > 0
+          ? Object.assign({}, payload.preEvoMap)
+          : Object.assign({}, DEFAULT_PREEVO);
+        saveTiers(payload.updatedAt);
+        renderAll();
+        showToast('티어 DB 덮어쓰기 완료: 총 ' + state.tiers.length + '종', '♻️');
+      }
+
+      function openReplaceConfirmModal(payload) {
+        state.pendingReplaceData = payload;
+        $('replace-tier-modal').classList.remove('hidden');
+        document.body.classList.add('modal-open');
+      }
+      window.cancelReplaceTier = function () {
+        state.pendingReplaceData = null;
+        $('replace-tier-modal').classList.add('hidden');
+        document.body.classList.remove('modal-open');
+      };
+      window.confirmReplaceTier = function () {
+        var payload = state.pendingReplaceData;
+        state.pendingReplaceData = null;
+        $('replace-tier-modal').classList.add('hidden');
+        document.body.classList.remove('modal-open');
+        if (payload) applyTierReplace(payload);
+      };
+
+      window.applyPastedTierJSON = function (mode) {
+        var raw = ($('tier-paste-input').value || '').trim();
+        if (!raw) {
+          showToast('붙여넣을 JSON 내용을 입력해 주세요.', '⚠️');
+          return;
+        }
+        try {
+          var parsed = parseTierPayload(JSON.parse(raw));
+          if (!parsed) {
+            showToast('올바른 티어 DB JSON 형식이 아닙니다.', '⚠️');
+            return;
+          }
+          if (mode === 'replace') {
+            openReplaceConfirmModal(parsed);
+          } else {
+            applyTierMerge(parsed);
+            $('tier-paste-input').value = '';
+          }
+        } catch (err) {
+          showToast('JSON 문법 오류: 쉼표나 괄호를 확인해 주세요.', '⚠️');
+        }
+      };
+
+      window.requestReplacePastedTierJSON = function () {
+        window.applyPastedTierJSON('replace');
+      };
+
+      // ==================== DB 무결성 점검/정리 3종 ====================
+      function setAuditReport(text) {
+        var el = $('tier-audit-report');
+        if (!el) return;
+        el.textContent = text;
+        el.classList.remove('hidden');
+      }
+
+      window.dedupeTierDB = function () {
+        var before = state.tiers.length;
+        var map = {};
+        var order = [];
+
+        state.tiers.forEach(function (raw) {
+          var item = normalizeTier(raw);
+          var key = normalizeRegionName(item.name);
+          if (!key) return;
+          item.name = key;
+
+          if (!map[key]) {
+            map[key] = item;
+            order.push(key);
+          } else {
+            var prev = map[key];
+            var prevRank = TIER_RANK_MAP[prev.tier] || 0;
+            var nextRank = TIER_RANK_MAP[item.tier] || 0;
+            map[key] = normalizeTier({
+              name: key,
+              tier: nextRank >= prevRank ? item.tier : prev.tier,
+              role: item.role || prev.role,
+              keepCount: Math.max(prev.keepCount || 1, item.keepCount || 1),
+              stardust: Math.max(prev.stardust || 0, item.stardust || 0),
+              fast: (item.fast && item.fast !== '-') ? item.fast : prev.fast,
+              charged: (item.charged && item.charged !== '-') ? item.charged : prev.charged,
+              altCharged: (item.altCharged && item.altCharged !== '-') ? item.altCharged : prev.altCharged,
+              note: item.note || prev.note || ''
+            });
+          }
+        });
+
+        state.tiers = order.map(function (k) { return map[k]; });
+        var removed = before - state.tiers.length;
+        saveTiers(todayStr());
+        renderAll();
+        setAuditReport('중복 티어 제거 완료\n- 처리 전: ' + before + '종\n- 처리 후: ' + state.tiers.length + '종\n- 제거된 중복: ' + removed + '종');
+        showToast('중복 티어 ' + removed + '종 제거 완료', '🧹');
+      };
+
+      window.normalizeRegionFormsDB = function () {
+        var tierChanges = 0;
+        var mapChanges = 0;
+
+        state.tiers = state.tiers.map(function (raw) {
+          var item = normalizeTier(raw);
+          var nextName = normalizeRegionName(item.name);
+          if (nextName !== item.name) tierChanges++;
+          return Object.assign({}, item, { name: nextName });
+        });
+
+        var nextMap = {};
+        Object.keys(preEvoMap).forEach(function (k) {
+          var v = preEvoMap[k];
+          var nk = normalizeRegionName(k);
+          var nv = Array.isArray(v) ? v.map(normalizeRegionName) : normalizeRegionName(v);
+          if (nk !== k || JSON.stringify(nv) !== JSON.stringify(v)) mapChanges++;
+          if (nk && nv) nextMap[nk] = nv;
+        });
+        preEvoMap = nextMap;
+
+        saveTiers(todayStr());
+        renderAll();
+        setAuditReport('리전폼 표기 통일 완료\n- tiers 변경: ' + tierChanges + '건\n- preEvoMap 변경: ' + mapChanges + '건');
+        showToast('리전폼 표기 통일 완료 (' + (tierChanges + mapChanges) + '건)', '🏷️');
+      };
+
+      window.checkMissingEvolutionsDB = function (autoAdd) {
+        var existing = {};
+        state.tiers.forEach(function (t) {
+          existing[normalizeRegionName(t.name)] = true;
+        });
+
+        var missingMap = {};
+        Object.keys(preEvoMap).forEach(function (pre) {
+          var nPre = normalizeRegionName(pre);
+          var targets = Array.isArray(preEvoMap[pre]) ? preEvoMap[pre] : [preEvoMap[pre]];
+          targets.forEach(function (rawEvo) {
+            var nEvo = normalizeRegionName(rawEvo);
+            if (!nEvo || nPre === nEvo) return;
+            if (!existing[nEvo]) {
+              if (!missingMap[nEvo]) missingMap[nEvo] = [];
+              missingMap[nEvo].push(nPre);
+            }
+          });
+        });
+
+        var keys = Object.keys(missingMap);
+        if (keys.length === 0) {
+          setAuditReport('누락된 진화체가 없습니다. (0건)');
+          showToast('누락 진화체 0건', '✅');
+          return;
+        }
+
+        if (autoAdd) {
+          keys.forEach(function (evoName) {
+            state.tiers.push(normalizeTier({
+              name: evoName,
+              tier: 'C',
+              role: '도감용',
+              keepCount: 1,
+              fast: '-',
+              charged: '-',
+              altCharged: '-',
+              note: '누락 진화체 자동 검사로 추가된 도감용 항목'
+            }));
+          });
+          saveTiers(todayStr());
+          renderAll();
+          setAuditReport(
+            '누락 진화체 ' + keys.length + '개를 도감용(C)으로 추가했습니다:\n' +
+            keys.map(function (evo) { return '- ' + evo + ' (← ' + missingMap[evo].join(', ') + ')'; }).join('\n')
+          );
+          showToast('누락 진화체 ' + keys.length + '개 추가 완료', '➕');
+          return;
+        }
+
+        setAuditReport(
+          '누락된 진화체 ' + keys.length + '건 발견:\n' +
+          keys.map(function (evo) { return '- ' + evo + ' ← ' + missingMap[evo].join(', '); }).join('\n')
+        );
+        showToast('누락 진화체 ' + keys.length + '건 발견', '🔎');
+      };
+
+      // ==================== OCR 엔진 & 검수 팝업 ====================
+      function loadTesseractScript() {
+        if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+          return Promise.resolve(window.Tesseract);
+        }
+        if (state.tesseractPromise) return state.tesseractPromise;
+        state.tesseractPromise = new Promise(function (resolve, reject) {
+          var s = document.createElement('script');
+          s.src = TESSERACT_CDN;
+          s.async = true;
+          s.onload = function () {
+            if (window.Tesseract) resolve(window.Tesseract);
+            else reject(new Error('Tesseract 객체를 불러오지 못했습니다.'));
+          };
+          s.onerror = function () {
+            state.tesseractPromise = null;
+            reject(new Error('OCR 스크립트 로드 실패 (네트워크 확인)'));
+          };
+          document.head.appendChild(s);
+        });
+        return state.tesseractPromise;
+      }
+
+      function setOcrBanner(type, text) {
+        var el = $('ocr-status-banner');
+        el.classList.remove('hidden', 'bg-blue-50', 'border-blue-200', 'text-blue-800', 'dark:bg-blue-950/60', 'dark:border-blue-800', 'dark:text-blue-200',
+          'bg-amber-50', 'border-amber-200', 'text-amber-800', 'dark:bg-amber-950/60', 'dark:border-amber-800', 'dark:text-amber-200',
+          'bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'dark:bg-emerald-950/60', 'dark:border-emerald-800', 'dark:text-emerald-200');
+        if (type === 'info') {
+          el.classList.add('bg-blue-50', 'border-blue-200', 'text-blue-800', 'dark:bg-blue-950/60', 'dark:border-blue-800', 'dark:text-blue-200');
+        } else if (type === 'warn') {
+          el.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-800', 'dark:bg-amber-950/60', 'dark:border-amber-800', 'dark:text-amber-200');
+        } else {
+          el.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-800', 'dark:bg-emerald-950/60', 'dark:border-emerald-800', 'dark:text-emerald-200');
+        }
+        el.textContent = text;
+      }
+
+      function parseOcrText(rawText) {
+        var text = String(rawText || '');
+        var compact = text.replace(/\s+/g, '');
+        var matchedName = '';
+        var matchedRegion = '';
+
+        if (/알로라|alola/i.test(text)) matchedRegion = '알로라';
+        else if (/가라르|galar/i.test(text)) matchedRegion = '가라르';
+        else if (/히스이|hisui/i.test(text)) matchedRegion = '히스이';
+        else if (/팔데아|paldea/i.test(text)) matchedRegion = '팔데아';
+
+        var candidates = [];
+        state.tiers.forEach(function (t) { candidates.push(t.name); });
+        Object.keys(preEvoMap).forEach(function (p) { candidates.push(p); });
+        Object.keys(DEFAULT_STARDUST_BONUS).forEach(function (d) { candidates.push(d); });
+        candidates.sort(function (a, b) { return b.length - a.length; });
+
+        for (var i = 0; i < candidates.length; i++) {
+          var cand = candidates[i];
+          var base = cand.replace(/\((알로라|가라르|히스이|팔데아)\)$/, '');
+          if (base.length >= 2 && compact.indexOf(base) >= 0) {
+            matchedName = base;
+            var regMatch = cand.match(/\((알로라|가라르|히스이|팔데아)\)$/);
+            if (regMatch && !matchedRegion) matchedRegion = regMatch[1];
+            break;
+          }
+        }
+
+        var atk = 15, def = 15, hp = 15;
+        var ivMatch = text.match(/(\d{1,2})\s*[\/|,\s]\s*(\d{1,2})\s*[\/|,\s]\s*(\d{1,2})/);
+        if (ivMatch) {
+          var a = parseInt(ivMatch[1], 10);
+          var d = parseInt(ivMatch[2], 10);
+          var h = parseInt(ivMatch[3], 10);
+          if (a <= 15 && d <= 15 && h <= 15) { atk = a; def = d; hp = h; }
+        }
+
+        return {
+          name: matchedName,
+          region: matchedRegion,
+          atk: atk,
+          def: def,
+          hp: hp,
+          shadow: /그림자|shadow|정화/i.test(text),
+          shiny: /색이\s*다른|이로치|shiny/i.test(text),
+          xxl: /xxl/i.test(text)
+        };
+      }
+
+      window.triggerOCRPicker = function () { $('ocr-file-input').click(); };
+
+      function openOcrModal(file) {
+        $('ocr-modal').classList.remove('hidden');
+        document.body.classList.add('modal-open');
+        $('ocr-raw-text').classList.add('hidden');
+        $('ocr-raw-text').textContent = '';
+
+        if (file) {
+          var reader = new FileReader();
+          reader.onload = function (e) {
+            $('ocr-thumb').src = e.target.result;
+            $('ocr-preview-wrap').classList.remove('hidden');
+          };
+          reader.readAsDataURL(file);
+        } else {
+          $('ocr-preview-wrap').classList.add('hidden');
+        }
+
+        if (!navigator.onLine) {
+          setOcrBanner('warn', '오프라인 상태입니다. OCR 엔진을 불러올 수 없어 수동 검수 모드로 열었습니다. 이름·개체값을 직접 입력하거나 [일괄 입력으로]를 이용하세요.');
+          updateOcrPreview();
+          return;
+        }
+
+        setOcrBanner('info', '스크린샷에서 텍스트를 분석하는 중입니다... (첫 실행 시 언어팩 로딩으로 수 초 소요될 수 있습니다)');
+
+        loadTesseractScript()
+          .then(function (Tesseract) {
+            return Tesseract.recognize(file, 'kor+eng', {
+              logger: function (m) {
+                if (m && m.status === 'recognizing text' && typeof m.progress === 'number') {
+                  setOcrBanner('info', '텍스트 인식 중... ' + Math.round(m.progress * 100) + '%');
+                }
+              }
+            });
+          })
+          .then(function (result) {
+            var raw = (result && result.data && result.data.text) ? result.data.text : '';
+            $('ocr-raw-text').textContent = raw || '(추출된 텍스트 없음)';
+            var parsed = parseOcrText(raw);
+            if (parsed.name) $('ocr-name').value = parsed.name;
+            state.ocrRegion = parsed.region || '';
+            updateRegionButtons('.ocr-region-btn', state.ocrRegion);
+            $('ocr-atk').value = parsed.atk;
+            $('ocr-def').value = parsed.def;
+            $('ocr-hp').value = parsed.hp;
+            $('ocr-shadow').checked = parsed.shadow;
+            $('ocr-shiny').checked = parsed.shiny;
+            $('ocr-xxl').checked = parsed.xxl;
+            updateOcrPreview();
+            setOcrBanner('ok', parsed.name
+              ? '인식 완료! 추출된 값을 확인·수정한 뒤 등록하세요.'
+              : '텍스트를 읽었지만 이름을 자동 매칭하지 못했습니다. 직접 입력 후 등록해 주세요.');
+          })
+          .catch(function (err) {
+            setOcrBanner('warn', 'OCR 분석에 실패했습니다(' + (err && err.message ? err.message : '네트워크 오류') + '). 아래에서 직접 입력하거나 [일괄 입력으로]를 이용하세요.');
+          });
+      }
+
+      window.closeOcrModal = function () {
+        $('ocr-modal').classList.add('hidden');
+        document.body.classList.remove('modal-open');
+      };
+      window.toggleOcrRawText = function () { $('ocr-raw-text').classList.toggle('hidden'); };
+      window.switchToBulkFromOcr = function () {
+        closeOcrModal();
+        switchTab('box');
+        var el = $('bulk-section');
+        if (el.classList.contains('hidden')) window.toggleBulkSection();
+        $('bulk-input').focus();
+      };
+
+      function renderPreviewBadges(elId, typed, region) {
+        var prev = $(elId);
+        if (!prev) return;
+        if (!typed) { prev.innerHTML = ''; return; }
+        var full = applyRegion(typed, region);
+        var t = getTierInfo(full);
+        var prefix = t.unregistered
+          ? ('<span>ℹ️ ' + escapeHtml(full) + ' (미등록)</span>')
+          : ('<span>✅ ' + escapeHtml(t.matchedFrom ? (t.matchedFrom + ' → ' + t.name) : t.name) + ' · ' + escapeHtml(t.tier) + '티어 · 권장 ' + t.keepCount + '마리</span>');
+        prev.innerHTML = prefix + ' ' + renderRoleBadges(t.role) + ' ' + renderStardustBadge(t.stardust, false, false);
+      }
+
+      function updateOcrPreview() {
+        renderPreviewBadges('ocr-tier-preview', ($('ocr-name').value || '').trim(), state.ocrRegion);
+      }
+
+      // 액션 함수들
+      window.toggleBulkSection = function () {
+        var el = $('bulk-section');
+        var btn = $('toggle-bulk-btn');
+        var hidden = el.classList.toggle('hidden');
+        btn.textContent = hidden ? '일괄 붙여넣기' : '일괄 닫기';
+      };
+
+      function addPokemon(data, skipRender) {
+        var box = getCurrentBox();
+        var item = {
+          id: 'pk_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+          name: String(data.name || '').trim(),
+          atk: Math.max(0, Math.min(15, parseInt(data.atk, 10) || 0)),
+          def: Math.max(0, Math.min(15, parseInt(data.def, 10) || 0)),
+          hp: Math.max(0, Math.min(15, parseInt(data.hp, 10) || 0)),
+          cp: data.cp ? (parseInt(data.cp, 10) || '') : '',
+          shadow: !!data.shadow,
+          shiny: !!data.shiny,
+          xxl: !!data.xxl,
+          locked: false
+        };
+        box.unshift(item);
+        saveBoxes();
+        state.statusFilter = 'all';
+        if (!skipRender) renderAll();
+        return item;
+      }
+
+      window.parseBulkInput = function () {
+        var raw = ($('bulk-input').value || '').trim();
+        if (!raw) { showToast('붙여넣을 내용을 입력해 주세요.', '⚠️'); return; }
+        var lines = raw.split(/\r?\n/);
+        var count = 0;
+        lines.forEach(function (line) {
+          var l = line.trim();
+          if (!l) return;
+          var m = l.match(/^(.+?)\s+(\d{1,2})[\s/]+(\d{1,2})[\s/]+(\d{1,2})(.*)$/);
+          if (m) {
+            var rest = m[5] || '';
+            addPokemon({
+              name: m[1], atk: m[2], def: m[3], hp: m[4],
+              shadow: rest.indexOf('그림자') >= 0,
+              shiny: rest.indexOf('이로치') >= 0 || rest.indexOf('색이') >= 0,
+              xxl: /xxl/i.test(rest)
+            }, true);
+            count++;
+          }
+        });
+        if (count > 0) {
+          $('bulk-input').value = '';
+          renderAll();
+          showToast(count + '마리 일괄 등록 완료!', '🎉');
+        } else {
+          showToast('형식 예: 몰드류 15 14 15 그림자', '⚠️');
+        }
+      };
+
+      window.toggleLock = function (id) {
+        var item = getCurrentBox().find(function (x) { return x.id === id; });
+        if (item) { item.locked = !item.locked; saveBoxes(); renderAll(); }
+      };
+      window.deleteItem = function (id) {
+        state.boxes[state.activeAccountId] = getCurrentBox().filter(function (x) { return x.id !== id; });
+        saveBoxes(); renderAll();
+      };
+
+      window.loadSampleData = function () {
+        var samples = [
+          { name: '몰드류', atk: 15, def: 14, hp: 15, shadow: true, cp: 3210 },
+          { name: '나인테일(알로라)', atk: 0, def: 15, hp: 15, cp: 1492 },
+          { name: '다부니', atk: 12, def: 14, hp: 13, cp: 1120 },
+          { name: '깜까미', atk: 2, def: 15, hp: 14, cp: 1485 },
+          { name: '어지리더', atk: 12, def: 11, hp: 10 },
+          { name: '어지리더', atk: 7, def: 8, hp: 6 }
+        ];
+        samples.forEach(function (s) { addPokemon(s, true); });
+        renderAll();
+        showToast('샘플 6마리를 불러왔습니다!', '✨');
+      };
+
+      window.quickCatch = function (name, region) {
+        state.catchRegion = region || '';
+        $('catch-search').value = name;
+        renderAutocomplete('catch-search', 'catch-autocomplete-chips');
+        updateRegionButtons('.catch-region-btn', state.catchRegion);
+        renderCatchResult();
+      };
+
+      // 계정 모달
+      window.switchAccount = function (id) { state.activeAccountId = id; state.statusFilter = 'all'; saveBoxes(); renderAll(); };
+      window.openAccountModal = function (mode) {
+        state.accountModalMode = mode;
+        var modal = $('account-modal');
+        var input = $('account-name-input');
+        var delBtn = $('account-delete-btn');
+        if (mode === 'edit') {
+          var acc = state.accounts.find(function (a) { return a.id === state.activeAccountId; });
+          $('account-modal-title').textContent = '계정 이름 변경 / 삭제';
+          input.value = acc ? acc.name : '';
+          delBtn.classList.toggle('hidden', state.accounts.length <= 1);
+        } else {
+          $('account-modal-title').textContent = '새 계정 추가';
+          input.value = '';
+          delBtn.classList.add('hidden');
+        }
+        modal.classList.remove('hidden');
+        document.body.classList.add('modal-open');
+        setTimeout(function () { input.focus(); }, 50);
+      };
+      window.closeAccountModal = function () { $('account-modal').classList.add('hidden'); document.body.classList.remove('modal-open'); };
+      window.saveAccountModal = function () {
+        var name = ($('account-name-input').value || '').trim();
+        if (!name) { showToast('계정 이름을 입력해 주세요.', '⚠️'); return; }
+        if (state.accountModalMode === 'edit') {
+          var acc = state.accounts.find(function (a) { return a.id === state.activeAccountId; });
+          if (acc) acc.name = name;
+          showToast('계정 이름이 변경되었습니다.', '✅');
+        } else {
+          var id = 'acc_' + Date.now().toString(36);
+          state.accounts.push({ id: id, name: name });
+          state.boxes[id] = [];
+          state.activeAccountId = id;
+          showToast(name + ' 계정을 추가했습니다.', '🎉');
+        }
+        saveBoxes(); closeAccountModal(); renderAll();
+      };
+      window.deleteCurrentAccount = function () {
+        if (state.accounts.length <= 1) return;
+        state.accounts = state.accounts.filter(function (a) { return a.id !== state.activeAccountId; });
+        delete state.boxes[state.activeAccountId];
+        state.activeAccountId = state.accounts[0].id;
+        saveBoxes(); closeAccountModal(); renderAll();
+        showToast('계정이 삭제되었습니다.', '🗑️');
+      };
+
+      // 가방 비우기 모달
+      window.openClearModal = function () { $('clear-modal').classList.remove('hidden'); document.body.classList.add('modal-open'); };
+      window.closeClearModal = function () { $('clear-modal').classList.add('hidden'); document.body.classList.remove('modal-open'); };
+      window.confirmClearBox = function () {
+        state.boxes[state.activeAccountId] = [];
+        saveBoxes(); closeClearModal(); renderAll();
+        showToast('현재 계정 가방을 비웠습니다.', '🗑️');
+      };
+
+      // 티어 모달
+      window.openTierModal = function (name, isPrefill) {
+        var editing = name && !isPrefill;
+        state.editingTierName = editing ? name : '';
+        $('tier-modal-title').textContent = editing ? (name + ' 수정') : '신규 티어 추가';
+        $('tier-delete-btn').classList.toggle('hidden', !editing);
+        var t = editing ? state.tiers.find(function (x) { return x.name === name; }) : null;
+        $('t-name').value = t ? t.name : (isPrefill ? name : '');
+        $('t-tier').value = t ? t.tier : 'A';
+        $('t-role').value = t ? t.role : '레이드';
+        $('t-keep').value = t ? t.keepCount : 1;
+        $('t-stardust').value = t ? (t.stardust || 0) : 0;
+        $('t-fast').value = t ? (t.fast || '') : '';
+        $('t-charged').value = t ? (t.charged || '') : '';
+        $('t-alt-charged').value = t ? (t.altCharged || '') : '';
+        $('t-note').value = t ? (t.note || '') : '';
+        $('tier-modal').classList.remove('hidden');
+        document.body.classList.add('modal-open');
+      };
+      window.closeTierModal = function () { $('tier-modal').classList.add('hidden'); document.body.classList.remove('modal-open'); };
+      window.deleteTierEntry = function () {
+        if (!state.editingTierName) return;
+        state.tiers = state.tiers.filter(function (x) { return x.name !== state.editingTierName; });
+        saveTiers(todayStr()); closeTierModal(); renderAll();
+        showToast('티어 항목을 삭제했습니다.', '🗑️');
+      };
+      window.resetDefaultTierDB = function () {
+        state.tiers = DEFAULT_TIERS.map(normalizeTier);
+        preEvoMap = Object.assign({}, DEFAULT_PREEVO);
+        saveTiers(DB_DATE); renderAll();
+        showToast('기본 티어 DB(' + DB_DATE + ')로 복구했습니다.', '🔄');
+      };
+
+      // 백업 / 복원 / CSV
+      function todayStr() { return new Date().toISOString().slice(0, 10); }
+      function downloadJSON(obj, filename) {
+        var blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = filename; a.click();
+        URL.revokeObjectURL(url);
+      }
+      window.exportBoxesJSON = function () {
+        downloadJSON({ type: 'pogo_boxes', accounts: state.accounts, boxes: state.boxes }, 'pogo_my_boxes_' + todayStr() + '.json');
+        showToast('내 가방 DB 백업 완료!', '💾');
+      };
+      window.exportFullBackupJSON = function () {
+        downloadJSON({
+          type: 'pogo_full_backup',
+          updatedAt: state.tierDate,
+          accounts: state.accounts,
+          boxes: state.boxes,
+          preEvoMap: preEvoMap,
+          tiers: state.tiers
+        }, 'pogo_full_backup_' + todayStr() + '.json');
+        showToast('전체 통합 백업 완료!', '💾');
+      };
+      window.importBoxesJSON = function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            var data = JSON.parse(e.target.result);
+            if (Array.isArray(data.accounts) && data.boxes) {
+              state.accounts = data.accounts;
+              state.boxes = data.boxes;
+              state.accounts.forEach(function (a) { if (!Array.isArray(state.boxes[a.id])) state.boxes[a.id] = []; });
+              if (!state.accounts.some(function (a) { return a.id === state.activeAccountId; })) state.activeAccountId = state.accounts[0].id;
+              saveBoxes(); renderAll();
+              showToast('내 가방 DB 복원 완료!', '✅');
+            } else {
+              showToast('올바른 가방 JSON이 아닙니다.', '⚠️');
+            }
+          } catch (err) {
+            showToast('파일을 읽지 못했습니다.', '⚠️');
+          }
+        };
+        reader.readAsText(file);
+        ev.target.value = '';
+      };
+      window.exportTierJSON = function () {
+        downloadJSON({ type: 'pogo_tiers', updatedAt: state.tierDate, preEvoMap: preEvoMap, tiers: state.tiers }, 'pogo_tier_db_' + state.tierDate + '.json');
+        showToast('티어 DB 백업 완료!', '💾');
+      };
+      window.importTierJSON = function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            var parsed = parseTierPayload(JSON.parse(e.target.result));
+            if (!parsed) {
+              showToast('올바른 티어 JSON이 아닙니다.', '⚠️');
+              return;
+            }
+            if (state.tierImportMode === 'replace') {
+              openReplaceConfirmModal(parsed);
+            } else {
+              applyTierMerge(parsed);
+            }
+          } catch (err) {
+            showToast('파일을 읽지 못했습니다.', '⚠️');
+          }
+        };
+        reader.readAsText(file);
+        ev.target.value = '';
+      };
+      window.exportBoxCSV = function () {
+        var box = getCurrentBox();
+        if (box.length === 0) { showToast('내보낼 포켓몬이 없습니다.', '⚠️'); return; }
+        var cls = classifyBox();
+        var acc = state.accounts.find(function (a) { return a.id === state.activeAccountId; });
+        var accName = acc ? acc.name : '본계정';
+        var header = ['계정', '이름', '진화형', '티어', '용도', '모래보너스', '공', '방', 'HP', 'IV%', 'CP', '분류', '노말기술', '스페셜기술', '차선책'];
+        var rows = box.map(function (item) {
+          var info = cls[item.id];
+          return [
+            accName, item.name, info.tier.name, info.tier.tier, info.tier.role, info.tier.stardust || 0,
+            item.atk, item.def, item.hp, info.ivPct + '%', item.cp || '',
+            info.label, info.tier.fast, info.tier.charged, info.tier.altCharged
+          ].map(function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }).join(',');
+        });
+        var csv = '\uFEFF' + [header.join(',')].concat(rows).join('\r\n');
+        var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url; a.download = 'pogo_' + accName + '_' + todayStr() + '.csv'; a.click();
+        URL.revokeObjectURL(url);
+        showToast('CSV 파일로 저장했습니다!', '📊');
+      };
+
+      // 클립보드 복사
+      window.copyText = function (text, msg) {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast(msg || '복사되었습니다.', '📋'); }
+        catch (e) { showToast('복사에 실패했습니다.', '⚠️'); }
+        document.body.removeChild(ta);
+      };
+      window.copyDynamicFilter = function (kind) {
+        var el = kind === 'keep' ? $('dyn-keep-code') : $('dyn-transfer-code');
+        var txt = el.textContent.trim();
+        if (!txt || txt.indexOf('없습니다') >= 0) { showToast('복사할 대상이 없습니다.', '⚠️'); return; }
+        window.copyText(txt, kind === 'keep' ? '킵 필터 복사 완료!' : '정리 추천 필터 복사 완료!');
+      };
+
+      // PokéAPI 1~1025 전체 공식 한글명·타입·진화 정보 자동 동기화
+      var POKEAPI_TYPE_KO = {
+        normal: '노말', fighting: '격투', flying: '비행', poison: '독',
+        ground: '땅', rock: '바위', bug: '벌레', ghost: '고스트',
+        steel: '강철', fire: '불꽃', water: '물', grass: '풀',
+        electric: '전기', psychic: '에스퍼', ice: '얼음', dragon: '드래곤',
+        dark: '악', fairy: '페어리'
+      };
+      var POKEAPI_GEN_REGION = {
+        'generation-i': '관동', 'generation-ii': '성도', 'generation-iii': '호연',
+        'generation-iv': '신오', 'generation-v': '하나', 'generation-vi': '칼로스',
+        'generation-vii': '알로라', 'generation-viii': '가라르', 'generation-ix': '팔데아'
+      };
+      function getRegionByDex(dex) {
+        if (dex <= 151) return '관동';
+        if (dex <= 251) return '성도';
+        if (dex <= 386) return '호연';
+        if (dex <= 493) return '신오';
+        if (dex <= 649) return '하나';
+        if (dex <= 721) return '칼로스';
+        if (dex <= 809) return '알로라';
+        if (dex <= 905) return '가라르';
+        return '팔데아';
+      }
+
+      window.syncAllPokemonFromPokeAPI = async function () {
+        var btn = $('btn-sync-pokeapi');
+        var box = $('pokeapi-sync-status');
+        var txt = $('pokeapi-sync-text');
+        var pctEl = $('pokeapi-sync-pct');
+        var bar = $('pokeapi-sync-bar');
+        if (!box) return;
+
+        var TOTAL = 1025;
+        var CONCURRENCY = 16;
+        if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); btn.textContent = '동기화 중...'; }
+        box.classList.remove('hidden');
+        txt.textContent = 'PokéAPI에서 1~1025종 한글명·타입 불러오는 중...';
+        pctEl.textContent = '0%';
+        bar.style.width = '0%';
+
+        // 기존 Dex# 플레이스홀더 제거하되, 이미 커스텀 데이터(이름/티어/기술)가 있는 종은 보존
+        var byDex = {};
+        var byName = {};
+        state.tiers.forEach(function (t) {
+          if (!t) return;
+          var nm = String(t.name || '').trim();
+          if (/^Dex#\d+$/i.test(nm)) return;
+          if (t.dex) byDex[Number(t.dex)] = t;
+          if (nm) byName[nm] = t;
+        });
+
+        var done = 0;
+        var added = 0;
+        var updated = 0;
+        var failed = 0;
+
+        async function fetchDex(dex) {
+          try {
+            var spRes = await fetch('https://pokeapi.co/api/v2/pokemon-species/' + dex + '/');
+            if (!spRes.ok) throw new Error('sp ' + spRes.status);
+            var sp = await spRes.json();
+            var koObj = (sp.names || []).find(function (n) { return n.language && n.language.name === 'ko'; });
+            var koName = (koObj && koObj.name) ? koObj.name.trim() : sp.name;
+
+            var pkRes = await fetch('https://pokeapi.co/api/v2/pokemon/' + dex + '/');
+            var types = [];
+            if (pkRes.ok) {
+              var pk = await pkRes.json();
+              types = (pk.types || [])
+                .sort(function (a, b) { return a.slot - b.slot; })
+                .map(function (x) { return POKEAPI_TYPE_KO[x.type.name] || x.type.name; });
+            }
+
+            var region = (sp.generation && POKEAPI_GEN_REGION[sp.generation.name]) || getRegionByDex(dex);
+            var existing = byDex[dex] || byName[koName];
+
+            if (existing) {
+              existing.dex = dex;
+              if (!existing.types || existing.types.length === 0) existing.types = types;
+              if (!existing.region) existing.region = region;
+              updated++;
+            } else {
+              var entry = normalizeTier({
+                dex: dex,
+                name: koName,
+                region: region,
+                tier: 'C',
+                role: '도감용',
+                keepCount: 1,
+                stardust: '보통',
+                fast: '',
+                charged: '',
+                altCharged: '',
+                types: types,
+                goReleased: true,
+                note: 'PokéAPI 자동 동기화'
+              });
+              state.tiers.push(entry);
+              byDex[dex] = entry;
+              byName[koName] = entry;
+              added++;
+            }
+          } catch (e) {
+            failed++;
+          } finally {
+            done++;
+            var p = Math.round((done / TOTAL) * 100);
+            if (done % 5 === 0 || done === TOTAL) {
+              pctEl.textContent = p + '%';
+              bar.style.width = p + '%';
+              txt.textContent = '1~1025종 동기화 중 (' + done + '/' + TOTAL + ' · 신규 ' + added + ' · 보강 ' + updated + (failed ? ' · 실패 ' + failed : '') + ')';
+            }
+          }
+        }
+
+        // Dex# 플레이스홀더 항목은 미리 정리
+        state.tiers = state.tiers.filter(function (t) {
+          return t && t.name && !/^Dex#\d+$/i.test(String(t.name).trim());
+        });
+
+        // 동시성 제한 큐 실행
+        var next = 1;
+        async function worker() {
+          while (next <= TOTAL) {
+            var d = next++;
+            await fetchDex(d);
+          }
+        }
+        var workers = [];
+        for (var i = 0; i < CONCURRENCY; i++) workers.push(worker());
+        await Promise.all(workers);
+
+        // 도감 번호 순으로 정렬 (없는 경우 뒤로)
+        state.tiers.sort(function (a, b) {
+          var da = Number(a.dex) || 99999;
+          var db = Number(b.dex) || 99999;
+          if (da !== db) return da - db;
+          return String(a.name || '').localeCompare(String(b.name || ''), 'ko');
+        });
+
+        saveTiers(new Date().toISOString().slice(0, 10));
+        renderAll();
+
+        if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); btn.textContent = '1~1025 도감 동기화'; }
+        txt.textContent = '동기화 완료! 총 ' + state.tiers.length + '종 (신규 ' + added + ' · 보강 ' + updated + (failed ? ' · 실패 ' + failed : '') + ')';
+        showToast('1~1025종 한글 도감 동기화 완료! (총 ' + state.tiers.length + '종)', '📚');
+      };
+
+      // 초기화 & 이벤트 바인딩
+      function loadExternalPokemonDb() {
+        fetch('./pokemon_db.json', { cache: 'no-cache' })
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(function (data) {
+            if (!data || !Array.isArray(data.tiers)) return;
+            if (data.preEvoMap && typeof data.preEvoMap === 'object') {
+              Object.keys(data.preEvoMap).forEach(function (k) {
+                if (!preEvoMap[k]) preEvoMap[k] = data.preEvoMap[k];
+              });
+            }
+            var existingMap = {};
+            state.tiers.forEach(function (t) {
+              if (t && t.name) existingMap[t.name] = true;
+            });
+            var added = 0;
+            data.tiers.forEach(function (raw) {
+              if (!raw || !raw.name) return;
+              if (!existingMap[raw.name]) {
+                state.tiers.push(normalizeTier(raw));
+                existingMap[raw.name] = true;
+                added++;
+              }
+            });
+            if (added > 0) {
+              if (typeof renderTierTable === 'function') renderTierTable();
+              if (typeof renderCatchList === 'function') renderCatchList();
+              if (typeof renderBox === 'function') renderBox();
+              if (typeof showToast === 'function') {
+                showToast('외부 도감 DB 연동 완료 (+' + added + '종, 총 ' + state.tiers.length + '종)', '📚');
+              }
+            }
+          })
+          .catch(function () {});
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        loadData();
+        loadExternalPokemonDb();
+
+        try {
+          if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+            navigator.serviceWorker.register('sw.js').catch(function () {});
+          }
+        } catch (e) {}
+
+        $('ocr-file-input').addEventListener('change', function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (file) openOcrModal(file);
+          e.target.value = '';
+        });
+
+        document.addEventListener('paste', function (e) {
+          var targetTag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+          if (targetTag === 'textarea' || targetTag === 'input') return;
+          var items = e.clipboardData && e.clipboardData.items;
+          if (!items) return;
+          for (var i = 0; i < items.length; i++) {
+            if (items[i].type && items[i].type.indexOf('image/') === 0) {
+              var blob = items[i].getAsFile();
+              if (blob) { e.preventDefault(); openOcrModal(blob); break; }
+            }
+          }
+        });
+
+        document.querySelectorAll('.tab-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () { switchTab(btn.getAttribute('data-tab')); });
+        });
+        document.querySelectorAll('.status-chip').forEach(function (btn) {
+          btn.addEventListener('click', function () { state.statusFilter = btn.getAttribute('data-status'); renderAll(); });
+        });
+        document.querySelectorAll('.tier-grade-chip').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.tierFilterGrade = btn.getAttribute('data-tier-filter') || 'ALL';
+            updateTierFilterUI();
+            renderTierList();
+          });
+        });
+        document.querySelectorAll('.tier-role-chip').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.tierFilterRole = btn.getAttribute('data-role-filter') || 'ALL';
+            updateTierFilterUI();
+            renderTierList();
+          });
+        });
+        document.querySelectorAll('.in-region-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.inRegion = btn.getAttribute('data-region') || '';
+            updateRegionButtons('.in-region-btn', state.inRegion);
+            $('in-name').dispatchEvent(new Event('input'));
+          });
+        });
+        document.querySelectorAll('.catch-region-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.catchRegion = btn.getAttribute('data-region') || '';
+            updateRegionButtons('.catch-region-btn', state.catchRegion);
+            renderCatchResult();
+          });
+        });
+        document.querySelectorAll('.ocr-region-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.ocrRegion = btn.getAttribute('data-region') || '';
+            updateRegionButtons('.ocr-region-btn', state.ocrRegion);
+            updateOcrPreview();
+          });
+        });
+
+        $('in-name').addEventListener('input', function () {
+          renderAutocomplete('in-name', 'in-autocomplete-chips');
+          renderPreviewBadges('in-tier-preview', ($('in-name').value || '').trim(), state.inRegion);
+        });
+
+        $('ocr-name').addEventListener('input', function () {
+          renderAutocomplete('ocr-name', 'ocr-autocomplete-chips');
+          updateOcrPreview();
+        });
+
+        $('single-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var typed = ($('in-name').value || '').trim();
+          if (!typed) return;
+          var finalName = applyRegion(typed, state.inRegion);
+          var added = addPokemon({
+            name: finalName,
+            atk: $('in-atk').value, def: $('in-def').value, hp: $('in-hp').value, cp: $('in-cp').value,
+            shadow: $('in-shadow').checked, shiny: $('in-shiny').checked, xxl: $('in-xxl').checked
+          }, false);
+          $('in-name').value = ''; $('in-cp').value = '';
+          $('in-shadow').checked = false; $('in-shiny').checked = false; $('in-xxl').checked = false;
+          $('in-tier-preview').innerHTML = '';
+          $('in-autocomplete-chips').classList.add('hidden');
+          state.inRegion = '';
+          updateRegionButtons('.in-region-btn', '');
+          showToast('등록 완료: ' + added.name, '✅');
+        });
+
+        $('ocr-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var typed = ($('ocr-name').value || '').trim();
+          if (!typed) { showToast('포켓몬 이름을 입력해 주세요.', '⚠️'); return; }
+          var finalName = applyRegion(typed, state.ocrRegion);
+          var added = addPokemon({
+            name: finalName,
+            atk: $('ocr-atk').value, def: $('ocr-def').value, hp: $('ocr-hp').value,
+            shadow: $('ocr-shadow').checked, shiny: $('ocr-shiny').checked, xxl: $('ocr-xxl').checked
+          }, false);
+          closeOcrModal(); switchTab('box');
+          showToast('OCR 검수 등록 완료: ' + added.name, '🎉');
+        });
+
+        $('box-search').addEventListener('input', function () { renderBoxList(classifyBox()); });
+        $('catch-search').addEventListener('input', function () {
+          renderAutocomplete('catch-search', 'catch-autocomplete-chips');
+          renderCatchResult();
+        });
+        $('tier-search').addEventListener('input', renderTierList);
+
+        $('tier-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var name = ($('t-name').value || '').trim();
+          if (!name) return;
+          var entry = normalizeTier({
+            name: name, tier: $('t-tier').value,
+            role: ($('t-role').value || '').trim() || '도감용',
+            keepCount: Math.max(1, parseInt($('t-keep').value, 10) || 1),
+            stardust: Math.max(0, parseInt($('t-stardust').value, 10) || 0),
+            fast: ($('t-fast').value || '').trim() || '-',
+            charged: ($('t-charged').value || '').trim() || '-',
+            altCharged: ($('t-alt-charged').value || '').trim() || '-',
+            note: ($('t-note').value || '').trim()
+          });
+          var idx = state.tiers.findIndex(function (x) { return x.name === name; });
+          if (idx >= 0) state.tiers[idx] = entry;
+          else state.tiers.unshift(entry);
+          saveTiers(todayStr()); closeTierModal(); renderAll();
+          showToast(name + ' 티어 저장 완료!', '💾');
+        });
+
+        switchTab('box');
+        renderAll();
+      });
+    })();
+  </script>
+</body>
+</html>
