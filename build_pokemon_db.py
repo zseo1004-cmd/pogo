@@ -461,7 +461,11 @@ def main():
     gm_poke_moves = {}
     gm_moves_meta = {}
     try:
-        gm = fetch_json("https://raw.githubusercontent.com/pvpoke/gamemaster/master/gamemaster.json")
+        gm = (
+            fetch_json("https://pvpoke.com/data/gamemaster.json")
+            or fetch_json("https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.json")
+            or fetch_json("https://raw.githubusercontent.com/pvpoke/gamemaster/master/gamemaster.json")
+        )
         if isinstance(gm, dict):
             pokemon_list = gm.get("pokemon") or []
             moves_list = gm.get("moves") or []
@@ -496,9 +500,9 @@ def main():
 
     for league, tag in (("all", "great"), ("all", "ultra"), ("all", "master")):
         try:
-            url = f"https://pvpoke.com/data/rankings/{league}/overall/{tag}/rankings-1500.json" if tag == "great" else (
-                f"https://pvpoke.com/data/rankings/{league}/overall/{tag}/rankings-2500.json" if tag == "ultra" else
-                f"https://pvpoke.com/data/rankings/{league}/overall/{tag}/rankings-10000.json"
+            url = f"https://pvpoke.com/data/rankings/{league}/overall/rankings-1500.json" if tag == "great" else (
+                f"https://pvpoke.com/data/rankings/{league}/overall/rankings-2500.json" if tag == "ultra" else
+                f"https://pvpoke.com/data/rankings/{league}/overall/rankings-10000.json"
             )
             data = fetch_json(url)
             if isinstance(data, list):
@@ -604,7 +608,7 @@ def main():
     }
     DB_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     save_move_cache(move_cache)
-    print(f"Updated {DB_PATH}: {len(tiers)} entries")
+    print(f"GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)} | Updated {DB_PATH}: {len(tiers)} entries")
 
 if __name__ == "__main__":
     main()

@@ -1525,24 +1525,28 @@
       }
 
       function renderMovesHTML(t) {
-        var hasLegacy = t.isLegacy || (String(t.charged).indexOf('*') >= 0) || (String(t.fast).indexOf('*') >= 0);
+        var hasLegacy = Boolean(
+          t.isLegacy ||
+          (Array.isArray(t.legacyMoves) && t.legacyMoves.length > 0) ||
+          String(t.charged || '').indexOf('*') >= 0 ||
+          String(t.fast || '').indexOf('*') >= 0
+        );
         var legacyBadge = hasLegacy
-          ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 text-[10px] font-bold">★레거시</span>'
+          ? '<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">★레거시 기술</span>'
           : '';
-        var altHtml = (hasLegacy && t.altCharged && t.altCharged !== '-')
-          ? '<span class="text-[10px] text-slate-500 dark:text-slate-400">(차선책: <strong>' + escapeHtml(t.altCharged) + '</strong>)</span>'
-          : '';
+        var legHtml = renderLegacyAndFallbackHtml(t);
         return (
           '<div class="bg-slate-50 dark:bg-slate-950/80 rounded-xl p-2.5 text-[11px] space-y-1 border border-slate-100 dark:border-slate-800">' +
             '<div class="flex flex-wrap items-center gap-1.5">' +
               '<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300 text-[10px] font-bold">노말 기술</span>' +
               '<span class="font-semibold">' + escapeHtml(t.fast || '-') + '</span>' +
-            '</div> + renderLegacyAndFallbackHtml(t)' +
+            '</div>' +
             '<div class="flex flex-wrap items-center gap-1.5">' +
               '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300 text-[10px] font-bold">스페셜 기술</span>' +
               '<span class="font-semibold">' + escapeHtml(t.charged || '-') + '</span>' +
-              legacyBadge + altHtml +
+              legacyBadge +
             '</div>' +
+            legHtml +
           '</div>'
         );
       }
