@@ -1,9 +1,11 @@
-const CACHE_STATIC = 'pogo-org-static-v3';
-const CACHE_DB = 'pogo-org-db-v3';
+const CACHE_STATIC = 'pogo-org-static-v4';
+const CACHE_DB = 'pogo-org-db-v4';
 const STATIC_ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
