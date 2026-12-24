@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-포켓몬 GO DB 자동 빌더 (v2)
-- PokéAPI: 1~1025 한글 종명, 타입, 진화체인(preEvoMap) 자동 완성
-- PvPoke(GitHub raw): 슈퍼/하이퍼/마스터 리그 랭킹·추천 기술(평타/해방기) 수집 -> PvP 티어 산출
-- 레이드(PvE): 스탯·타입 기반 DPS 추정 점수 + 선택적 수동 보강(raid_overrides.json) 병합
-- 기존 pokemon_db.json 호환 필드(tier, role, fast, charged, altCharged) 유지 + 상세 raid/pvp 필드 추가
-
-실행:
-  python3 build_pokemon_db.py
+포켓몬 GO DB 자동 빌더 (v4 - 전 종 무브셋/한글명/레이드·PvP 자동 보강)
+- PokéAPI: 1~1025 한글 종명, 타입, 진화체인(preEvoMap) 수집
+- PvPoke gamemaster.json: 전체 포켓몬의 fastMoves/chargedMoves 및 기술 메타데이터 수집
+- PvPoke rankings-1500/2500/10000.json: 실전 리그 랭킹 및 추천 기술 반영
+- PokéAPI move 한글명 자동 캐시(move_ko_cache.json)로 영문 기술 ID를 한국어 기술명으로 변환
+- 랭킹에 없는 포켓몬(멍파치, 대도각참 등)도 타입 일치(STAB)·위력/에너지 효율 기반 자동 추천 기술 및 PvE/PvP 티어 산출
+- raid_overrides.json 수동 보강 병합
 """
 import json
+import re
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -17,6 +17,7 @@ from pathlib import Path
 
 DB_PATH = Path("pokemon_db.json")
 OVERRIDES_PATH = Path("raid_overrides.json")
+MOVE_CACHE_PATH = Path("move_ko_cache.json")
 
 TYPE_KO = {
     "normal": "노말", "fighting": "격투", "flying": "비행", "poison": "독",
@@ -31,11 +32,12 @@ PVPOKE_URLS = {
     "ultra": "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/rankings/all/overall/rankings-2500.json",
     "master": "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/rankings/all/overall/rankings-10000.json",
 }
+PVPOKE_GAMEMASTER_URL = "https://raw.githubusercontent.com/pvpoke/pvpoke/master/src/data/gamemaster.json"
 
-def fetch_json(url, retries=3, timeout=20):
+def fetch_json(url, retries=3, timeout=25):
     for i in range(retries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "pogo-box-organizer-db/2.0"})
+            req = urllib.request.Request(url, headers={"User-Agent": "pogo-box-organizer-db/4.0"})
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.loads(r.read().decode("utf-8"))
         except Exception:
@@ -43,182 +45,336 @@ def fetch_json(url, retries=3, timeout=20):
                 return None
             time.sleep(0.6 * (i + 1))
 
+def normalize_move_key(move_id):
+    return re.sub(r"[^a-z0-9]", "", str(move_id or "").lower())
+
+def load_move_cache():
+    if MOVE_CACHE_PATH.exists():
+        try:
+            return json.loads(MOVE_CACHE_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
+    return {}
+
+def save_move_cache(cache):
+    try:
+        MOVE_CACHE_PATH.write_text(json.dumps(cache, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
+    except Exception:
+        pass
+
+def fetch_pokeapi_move_ko(slug):
+    data = fetch_json(f"https://pokeapi.co/api/v2/move/{slug}", retries=2, timeout=15)
+    if not data:
+        return None
+    for name_obj in data.get("names", []):
+        if name_obj.get("language", {}).get("name") == "ko":
+            return name_obj.get("name")
+    return None
+
+def translate_moves_ko(move_ids, cache):
+    missing = []
+    for mid in move_ids:
+        key = normalize_move_key(mid)
+        if key and key not in cache:
+            missing.append((key, mid))
+    if missing:
+        def work(pair):
+            key, mid = pair
+            slug = re.sub(r"_blast_burn|_hydro_cannon|_frenzy_plant|_ meteor_mash|_aura_wheel.*|_shadow.*|_fast$", "", str(mid).lower()).replace("_", "-")
+            ko = fetch_pokeapi_move_ko(slug)
+            if not ko:
+                ko = fetch_pokeapi_move_ko(str(mid).lower().replace("_", "-"))
+            return key, ko or str(mid).replace("_", " ").title()
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            futs = [ex.submit(work, pair) for pair in missing[:300]]
+            for fut in as_completed(futs):
+                k, ko_name = fut.result()
+                cache[k] = ko_name
+        save_move_cache(cache)
+    return [cache.get(normalize_move_key(m), str(m)) for m in move_ids]
+
 def score_to_tier(score):
     if score >= 90:
         return "S"
     if score >= 78:
         return "A"
-    if score >= 65:
+    if score >= 62:
         return "B"
     return "C"
 
-def fetch_pokeapi_species(dex):
-    species = fetch_json(f"https://pokeapi.co/api/v2/pokemon-species/{dex}/")
-    pokemon = fetch_json(f"https://pokeapi.co/api/v2/pokemon/{dex}/")
-    if not species or not pokemon:
-        return dex, None
+def infer_region(dex):
+    if dex <= 151: return "관동"
+    if dex <= 251: return "성도"
+    if dex <= 386: return "호연"
+    if dex <= 493: return "신오"
+    if dex <= 649: return "하나"
+    if dex <= 721: return "칼로스"
+    if dex <= 809: return "알로라"
+    if dex <= 905: return "가라르/히스이"
+    return "팔데아"
 
-    ko_name = next(
-        (n["name"] for n in species.get("names", []) if n["language"]["name"] == "ko"),
-        pokemon["name"]
-    )
-    en_species = species.get("name", pokemon["name"])
-    types = [
-        TYPE_KO.get(t["type"]["name"], t["type"]["name"])
-        for t in sorted(pokemon.get("types", []), key=lambda x: x["slot"])
-    ]
-    evo_from_en = None
-    if species.get("evolves_from_species"):
-        evo_from_en = species["evolves_from_species"]["name"]
+def fetch_species_info(dex):
+    sp = fetch_json(f"https://pokeapi.co/api/v2/pokemon-species/{dex}")
+    if not sp:
+        return None
+    ko_name = f"Dex#{dex:04d}"
+    for n in sp.get("names", []):
+        if n.get("language", {}).get("name") == "ko":
+            ko_name = n.get("name")
+            break
+    evo_from = sp.get("evolves_from_species")
+    evo_from_en = evo_from.get("name") if evo_from else None
 
-    stats = {s["stat"]["name"]: s["base_stat"] for s in pokemon.get("stats", [])}
-    atk = stats.get("attack", 50)
-    sp_atk = stats.get("special-attack", 50)
-    defense = stats.get("defense", 50)
-    hp = stats.get("hp", 50)
-    # 간단한 PvE 공격력 추정치 (외부 레이드 오버라이드 없을 때 fallback)
-    pve_power = (max(atk, sp_atk) * 0.7 + min(atk, sp_atk) * 0.3) * 1.15 + (defense + hp) * 0.15
+    pk = fetch_json(f"https://pokeapi.co/api/v2/pokemon/{dex}")
+    types_ko = []
+    types_en = []
+    atk = def_ = hp = 100
+    if pk:
+        for t in sorted(pk.get("types", []), key=lambda x: x.get("slot", 99)):
+            t_en = t.get("type", {}).get("name", "")
+            types_en.append(t_en)
+            if t_en in TYPE_KO:
+                types_ko.append(TYPE_KO[t_en])
+        stats = {s["stat"]["name"]: s["base_stat"] for s in pk.get("stats", [])}
+        atk = stats.get("attack", 100)
+        def_ = stats.get("defense", 100)
+        hp = stats.get("hp", 100)
 
-    return dex, {
+    pve_power = (atk * 1.4 + hp * 0.4 + def_ * 0.2)
+    return {
+        "dex": dex,
         "ko_name": ko_name,
-        "en_species": en_species,
-        "types": types,
+        "en_species": sp.get("name", ""),
+        "types_ko": types_ko,
+        "types_en": types_en,
+        "pve_power": pve_power,
         "evo_from_en": evo_from_en,
-        "pve_power": round(pve_power, 2),
+        "go_released": dex <= 990,
     }
 
 def load_pvpoke_rankings():
-    pvp_by_species = {}
+    result = {}
     for league, url in PVPOKE_URLS.items():
         data = fetch_json(url)
         if not isinstance(data, list):
             continue
-        for entry in data:
-            sid = entry.get("speciesId", "")
+        for idx, row in enumerate(data):
+            sid = str(row.get("speciesId", "")).lower()
             if not sid:
                 continue
-            # shadow/알로라/가라르 접미사 제거한 기본 키도 함께 보조 매핑
-            base_key = sid.split("_")[0]
-            moveset = entry.get("moveset") or []
-            score = float(entry.get("score", 0) or 0)
-            info = {
-                "league": league,
-                "score": score,
-                "moveset": moveset,
-                "speciesId": sid,
+            base_id = sid.split("_")[0]
+            entry = {
+                "rank": idx + 1,
+                "score": float(row.get("score", 0) or 0),
+                "moveset": row.get("moveset") or [],
             }
-            for key in (sid, base_key):
-                cur = pvp_by_species.get(key)
-                if not cur or score > cur["score"]:
-                    pvp_by_species[key] = info
-    return pvp_by_species
+            for key in (sid, base_id):
+                prev = result.get(key, {})
+                prev_league = prev.get(league)
+                if not prev_league or entry["score"] > prev_league["score"]:
+                    prev[league] = entry
+                    result[key] = prev
+    return result
+
+def build_gamemaster_maps():
+    gm = fetch_json(PVPOKE_GAMEMASTER_URL)
+    if not isinstance(gm, dict):
+        return {}, {}
+    moves_meta = {}
+    for m in gm.get("moves", []):
+        mid = m.get("moveId")
+        if mid:
+            moves_meta[mid] = m
+    poke_moves = {}
+    for p in gm.get("pokemon", []):
+        sid = str(p.get("speciesId", "")).lower()
+        if not sid:
+            continue
+        base_id = sid.split("_")[0]
+        entry = {
+            "fastMoves": p.get("fastMoves") or [],
+            "chargedMoves": p.get("chargedMoves") or [],
+            "types": [str(t).lower() for t in (p.get("types") or [])],
+        }
+        if sid not in poke_moves:
+            poke_moves[sid] = entry
+        if base_id not in poke_moves:
+            poke_moves[base_id] = entry
+    return poke_moves, moves_meta
+
+def pick_best_moves_from_gamemaster(gm_entry, moves_meta, types_en, move_cache):
+    if not gm_entry:
+        return "", "", "", False
+    type_set = set(t.lower() for t in (types_en or []))
+    fast_list = gm_entry.get("fastMoves") or []
+    charged_list = gm_entry.get("chargedMoves") or []
+
+    def fast_score(mid):
+        meta = moves_meta.get(mid, {})
+        mtype = str(meta.get("type", "")).lower()
+        power = float(meta.get("power", 0) or 0)
+        energy = float(meta.get("energyGain", 0) or 0)
+        turns = max(1.0, float(meta.get("turns", 1) or 1))
+        stab = 1.2 if mtype in type_set else 1.0
+        return ((power * stab) + energy * 1.2) / turns
+
+    def charged_score(mid):
+        meta = moves_meta.get(mid, {})
+        mtype = str(meta.get("type", "")).lower()
+        power = float(meta.get("power", 0) or 0)
+        energy = max(35.0, float(meta.get("energyCost", 50) or 50))
+        stab = 1.2 if mtype in type_set else 1.0
+        return (power * stab) / energy
+
+    fast_sorted = sorted(fast_list, key=fast_score, reverse=True)
+    charged_sorted = sorted(charged_list, key=charged_score, reverse=True)
+
+    selected = [x for x in (fast_sorted[:1] + charged_sorted[:2]) if x]
+    ko_names = translate_moves_ko(selected, move_cache)
+    fast_ko = ko_names[0] if len(ko_names) > 0 else ""
+    charged_ko = ko_names[1] if len(ko_names) > 1 else ""
+    alt_ko = ko_names[2] if len(ko_names) > 2 else ""
+    is_legacy = any("LEGACY" in str(m).upper() for m in selected)
+    return fast_ko, charged_ko, alt_ko, is_legacy
 
 def main():
-    if not DB_PATH.exists():
-        raise FileNotFoundError("pokemon_db.json이 같은 폴더에 있어야 합니다.")
-
-    with DB_PATH.open("r", encoding="utf-8") as f:
-        db = json.load(f)
+    db = {}
+    if DB_PATH.exists():
+        try:
+            db = json.loads(DB_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            db = {}
 
     overrides = {}
     if OVERRIDES_PATH.exists():
-        with OVERRIDES_PATH.open("r", encoding="utf-8") as f:
-            overrides = json.load(f)
+        try:
+            overrides = json.loads(OVERRIDES_PATH.read_text(encoding="utf-8"))
+        except Exception:
+            overrides = {}
 
-    # 1) PokéAPI 1~1025 수집
+    move_cache = load_move_cache()
     poke_results = {}
-    with ThreadPoolExecutor(max_workers=8) as ex:
-        futs = [ex.submit(fetch_pokeapi_species, d) for d in range(1, 1026)]
+    with ThreadPoolExecutor(max_workers=12) as ex:
+        futs = {ex.submit(fetch_species_info, dex): dex for dex in range(1, 1026)}
         for fut in as_completed(futs):
-            dex, info = fut.result()
+            info = fut.result()
             if info:
-                poke_results[dex] = info
+                poke_results[info["dex"]] = info
 
-    # 영어 종명 -> 한국어 종명 매핑 (진화체인 자동 완성용)
     en_to_ko = {v["en_species"]: v["ko_name"] for v in poke_results.values()}
-    pre_evo = dict(db.get("preEvoMap", {}))
+    pre_evo = {}
     for info in poke_results.values():
         evo_from_en = info.get("evo_from_en")
         if evo_from_en and evo_from_en in en_to_ko:
             ko_child = info["ko_name"]
             ko_parent = en_to_ko[evo_from_en]
             if ko_child != ko_parent:
-                pre_evo[ko_child] = ko_parent
+                existing = pre_evo.get(ko_parent)
+                if not existing:
+                    pre_evo[ko_parent] = ko_child
+                elif isinstance(existing, list):
+                    if ko_child not in existing:
+                        existing.append(ko_child)
+                elif existing != ko_child:
+                    pre_evo[ko_parent] = [existing, ko_child]
 
-    # 2) PvPoke 랭킹/추천 기술 수집
     pvp_map = load_pvpoke_rankings()
+    gm_poke_moves, gm_moves_meta = build_gamemaster_maps()
 
-    # PvE 점수 정규화 기준
     max_pve = max((v["pve_power"] for v in poke_results.values()), default=1.0)
-
-    # 3) tiers 병합
-    for row in db.get("tiers", []):
-        dex = row.get("dex")
-        info = poke_results.get(dex)
-        if info:
-            row["name"] = info["ko_name"]
-            row["types"] = info["types"]
-            row.pop("note", None)
-
-        name = row.get("name", "")
-        en_key = (info or {}).get("en_species", "").lower()
-        pvp = pvp_map.get(en_key) or pvp_map.get(en_key.replace("-", "_"))
-
-        pvp_score = pvp["score"] if pvp else 0.0
-        pvp_tier = score_to_tier(pvp_score) if pvp else "C"
-        moveset = pvp["moveset"] if pvp else []
-        pvp_fast = moveset[0] if len(moveset) > 0 else row.get("fast", "")
-        pvp_charged = moveset[1] if len(moveset) > 1 else row.get("charged", "")
-        pvp_alt = moveset[2] if len(moveset) > 2 else row.get("altCharged", "")
-
-        pve_norm = ((info["pve_power"] / max_pve) * 100.0) if info and max_pve else 0.0
-        raid_tier = score_to_tier(pve_norm)
-
-        # 수동/외부 오버라이드(raid_overrides.json)가 있으면 우선 반영
-        ov = overrides.get(str(dex)) or overrides.get(name) or {}
-        raid_tier = ov.get("raidTier", raid_tier)
-        raid_fast = ov.get("raidFast", row.get("fast", ""))
-        raid_charged = ov.get("raidCharged", row.get("charged", ""))
-
-        row["raid"] = {
-            "tier": raid_tier,
-            "fast": raid_fast,
-            "charged": raid_charged,
+    tiers = []
+    for dex in range(1, 1026):
+        info = poke_results.get(dex) or {
+            "dex": dex,
+            "ko_name": f"Dex#{dex:04d}",
+            "en_species": "",
+            "types_ko": [],
+            "types_en": [],
+            "pve_power": 100.0,
+            "evo_from_en": None,
+            "go_released": dex <= 990,
         }
-        row["pvp"] = {
-            "tier": pvp_tier,
-            "score": round(pvp_score, 1),
-            "fast": pvp_fast,
-            "charged": pvp_charged,
-            "altCharged": pvp_alt,
-        }
+        ko_name = info["ko_name"]
+        en_key = re.sub(r"[^a-z0-9]", "", info["en_species"].lower())
+        pvp_entry = pvp_map.get(en_key) or pvp_map.get(en_key.split("-")[0]) or {}
+        gm_entry = gm_poke_moves.get(en_key) or gm_poke_moves.get(en_key.split("-")[0])
 
-        # 기존 앱 호환 필드 유지
-        if ov.get("role"):
-            row["role"] = ov["role"]
-        elif pvp and pvp_score >= 82 and pve_norm >= 82:
-            row["role"] = "PvE+PvP"
-        elif pvp and pvp_score >= 78:
-            row["role"] = "PvP"
-        else:
-            row["role"] = "PvE"
+        best_pvp_score = max((v.get("score", 0) for v in pvp_entry.values()), default=0.0)
+        pve_score = (info["pve_power"] / max_pve) * 100.0
+        pvp_tier = score_to_tier(best_pvp_score) if best_pvp_score > 0 else "C"
+        raid_tier = score_to_tier(pve_score)
 
-        row["tier"] = raid_tier if row["role"] == "PvE" else (pvp_tier if row["role"] == "PvP" else max(raid_tier, pvp_tier, key=lambda t: {"S":4,"A":3,"B":2,"C":1}.get(t,0)))
-        if raid_fast:
-            row["fast"] = raid_fast
-        if raid_charged:
-            row["charged"] = raid_charged
-        if pvp_alt:
-            row["altCharged"] = pvp_alt
+        # 1) PvPoke 랭킹 추천 기술 우선
+        fast = charged = alt_charged = ""
+        is_legacy = False
+        moveset = []
+        for lg in ("master", "ultra", "great"):
+            if lg in pvp_entry and pvp_entry[lg].get("moveset"):
+                moveset = pvp_entry[lg]["moveset"]
+                break
+        if moveset:
+            ko_moves = translate_moves_ko(moveset, move_cache)
+            fast = ko_moves[0] if len(ko_moves) > 0 else ""
+            charged = ko_moves[1] if len(ko_moves) > 1 else ""
+            alt_charged = ko_moves[2] if len(ko_moves) > 2 else ""
 
-    db["version"] = "2026.12.24-pokeapi-pvpoke-v2"
-    db["source"] = "pokeapi-v2+pvpoke-rankings"
-    db["preEvoMap"] = pre_evo
+        # 2) 랭킹에 없으면 gamemaster.json 기반 자동 추천 기술 산출
+        if not fast or not charged:
+            gm_fast, gm_chg, gm_alt, gm_leg = pick_best_moves_from_gamemaster(
+                gm_entry, gm_moves_meta, info.get("types_en"), move_cache
+            )
+            fast = fast or gm_fast
+            charged = charged or gm_chg
+            alt_charged = alt_charged or gm_alt
+            is_legacy = is_legacy or gm_leg
 
-    with DB_PATH.open("w", encoding="utf-8") as f:
-        json.dump(db, f, ensure_ascii=False, indent=2)
+        # 3) 수동 보강(raid_overrides.json) 병합
+        ov = overrides.get(ko_name) or overrides.get(str(dex)) or {}
+        if ov.get("raidTier"):
+            raid_tier = ov["raidTier"]
+        if ov.get("fast"):
+            fast = ov["fast"]
+        if ov.get("charged"):
+            charged = ov["charged"]
+        if ov.get("altCharged"):
+            alt_charged = ov["altCharged"]
 
-    print(f"완료: PokéAPI {len(poke_results)}/1025, 진화체인 {len(pre_evo)}개, PvPoke 매핑 {len(pvp_map)}개")
+        tier = raid_tier if pve_score >= best_pvp_score else pvp_tier
+        role = "레이드/PvP" if (raid_tier in ("S", "A") and pvp_tier in ("S", "A")) else (
+            "레이드" if pve_score >= best_pvp_score else ("PvP" if best_pvp_score > 0 else "도감용")
+        )
+        keep_count = 6 if tier == "S" else (3 if tier == "A" else (2 if tier == "B" else 1))
+
+        tiers.append({
+            "dex": dex,
+            "name": ko_name,
+            "region": infer_region(dex),
+            "tier": tier,
+            "role": role,
+            "keepCount": keep_count,
+            "stardust": 0,
+            "fast": fast or "-",
+            "charged": charged or "-",
+            "altCharged": alt_charged or "-",
+            "isLegacy": is_legacy,
+            "types": info["types_ko"],
+            "goReleased": info["go_released"],
+            "raidTier": raid_tier,
+            "pvpTier": pvp_tier,
+            "pveScore": round(pve_score, 1),
+            "pvpScore": round(best_pvp_score, 1),
+            "note": "gamemaster+PvPoke+PokéAPI 자동 산출" if moveset or gm_entry else "PokéAPI 기본 스키마"
+        })
+
+    out = {
+        "version": "2026.12.24-gamemaster-pvpoke-v4",
+        "updatedAt": time.strftime("%Y-%m-%d"),
+        "source": "PokeAPI + PvPoke(gamemaster & rankings)",
+        "preEvoMap": pre_evo,
+        "tiers": tiers,
+    }
+    DB_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(f"Updated {DB_PATH}: {len(tiers)} species, {len(pre_evo)} preEvo entries, {len(move_cache)} cached moves")
 
 if __name__ == "__main__":
     main()

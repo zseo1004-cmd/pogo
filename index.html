@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-title" content="포고 박스 정리기" />
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
-  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <title>포고 박스 정리기 - Pokémon GO Box Organizer</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -1326,9 +1326,26 @@
 
       function resolveEvolution(rawName) {
         var name = String(rawName || '').trim();
-        var targets = resolveEvolutionTargets(name);
-        if (targets.length > 0) {
-          return { inputName: name, resolvedName: targets[0], targets: targets, isPreEvo: true, isBranch: targets.length > 1 };
+        var visited = {};
+        var queue = [name];
+        var finals = [];
+        var hasEvo = false;
+        while (queue.length > 0) {
+          var cur = queue.shift();
+          if (!cur || visited[cur]) continue;
+          visited[cur] = true;
+          var nexts = resolveEvolutionTargets(cur);
+          if (nexts.length > 0) {
+            hasEvo = true;
+            nexts.forEach(function (n) {
+              if (n && !visited[n]) queue.push(n);
+            });
+          } else if (cur !== name) {
+            if (finals.indexOf(cur) < 0) finals.push(cur);
+          }
+        }
+        if (hasEvo && finals.length > 0) {
+          return { inputName: name, resolvedName: finals[0], targets: finals, isPreEvo: true, isBranch: finals.length > 1 };
         }
         return { inputName: name, resolvedName: name, targets: [name], isPreEvo: false, isBranch: false };
       }
