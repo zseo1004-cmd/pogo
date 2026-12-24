@@ -602,9 +602,9 @@ def main():
         "preEvoMap": pre_evo,
         "tiers": tiers,
     }
-    OUT_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    DB_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     save_move_cache(move_cache)
-    print(f"Updated {OUT_PATH}: {len(tiers)} entries")
+    print(f"Updated {DB_PATH}: {len(tiers)} entries")
 
 if __name__ == "__main__":
     main()
