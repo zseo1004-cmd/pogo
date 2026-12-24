@@ -317,6 +317,98 @@ def fetch_species_and_varieties(dex):
         })
     return results
 
+
+def is_legacy_move_id(move_id, moves_meta):
+    s = str(move_id or "").upper()
+    if any(k in s for k in ("LEGACY", "EXCLUSIVE", "EVENT", "COMMUNITY", "BLAST_BURN", "HYDRO_CANNON", "FRENZY_PLANT", "METEOR_MASH", "AURA_WHEEL", "SHADOW_FORCE", "ROAR_OF_TIME", "SPACIAL_REND")):
+        return True
+    meta = moves_meta.get(move_id) or {}
+    tags = [str(x).upper() for x in (meta.get("tags") or [])]
+    return any("LEGACY" in t or "EXCLUSIVE" in t for t in tags)
+
+def pick_moves_with_fallback(gm_entry, pvp_moveset, moves_meta, types_en, move_cache):
+    type_set = set(t.lower() for t in (types_en or []))
+    fast_list = (gm_entry or {}).get("fastMoves") or []
+    charged_list = (gm_entry or {}).get("chargedMoves") or []
+
+    def fast_score(mid):
+        meta = moves_meta.get(mid, {})
+        mtype = str(meta.get("type", "")).lower()
+        power = float(meta.get("power", 0) or 0)
+        energy = float(meta.get("energyGain", 0) or 0)
+        turns = max(1.0, float(meta.get("turns", 1) or 1))
+        stab = 1.25 if mtype in type_set else 1.0
+        return ((power * stab) + energy * 1.25) / turns
+
+    def charged_score(mid):
+        meta = moves_meta.get(mid, {})
+        mtype = str(meta.get("type", "")).lower()
+        power = float(meta.get("power", 0) or 0)
+        energy = max(35.0, float(meta.get("energyCost", 50) or 50))
+        stab = 1.25 if mtype in type_set else 1.0
+        return (power * stab) / energy
+
+    fast_sorted = sorted(fast_list, key=fast_score, reverse=True)
+    charged_sorted = sorted(charged_list, key=charged_score, reverse=True)
+
+    # Non-legacy pools for fallback (차선책)
+    fast_non_leg = [m for m in fast_sorted if not is_legacy_move_id(m, moves_meta)] or fast_sorted
+    charged_non_leg = [m for m in charged_sorted if not is_legacy_move_id(m, moves_meta)] or charged_sorted
+
+    # Primary moveset: PvPoke moveset if available, else gm best
+    primary_fast = ""
+    primary_charged = ""
+    primary_alt = ""
+    if pvp_moveset:
+        primary_fast = pvp_moveset[0] if len(pvp_moveset) > 0 else ""
+        primary_charged = pvp_moveset[1] if len(pvp_moveset) > 1 else ""
+        primary_alt = pvp_moveset[2] if len(pvp_moveset) > 2 else ""
+
+    if not primary_fast and fast_sorted:
+        primary_fast = fast_sorted[0]
+    if not primary_charged and charged_sorted:
+        primary_charged = charged_sorted[0]
+    if not primary_alt and len(charged_sorted) > 1:
+        primary_alt = charged_sorted[1]
+
+    # Fallback (차선책: 레거시 제외 추천)
+    fb_fast = primary_fast if (primary_fast and not is_legacy_move_id(primary_fast, moves_meta)) else (fast_non_leg[0] if fast_non_leg else "")
+    fb_charged = primary_charged if (primary_charged and not is_legacy_move_id(primary_charged, moves_meta)) else (charged_non_leg[0] if charged_non_leg else "")
+    fb_alt = ""
+    for m in charged_non_leg:
+        if m != fb_charged:
+            fb_alt = m
+            break
+    if not fb_alt and len(charged_non_leg) > 0:
+        fb_alt = charged_non_leg[0]
+
+    raw_ids = [x for x in (primary_fast, primary_charged, primary_alt, fb_fast, fb_charged, fb_alt) if x]
+    ko_map = {}
+    if raw_ids:
+        ko_vals = translate_moves_ko(raw_ids, move_cache)
+        for rid, kval in zip(raw_ids, ko_vals):
+            ko_map[rid] = kval
+
+    legacy_ids = [m for m in (primary_fast, primary_charged, primary_alt) if m and is_legacy_move_id(m, moves_meta)]
+    legacy_ko = [ko_map.get(m, m) for m in legacy_ids]
+
+    def fmt_move(mid):
+        if not mid:
+            return "-"
+        k = ko_map.get(mid, mid)
+        return (k + "*") if is_legacy_move_id(mid, moves_meta) else k
+
+    return {
+        "fast": fmt_move(primary_fast),
+        "charged": fmt_move(primary_charged),
+        "altCharged": fmt_move(primary_alt),
+        "fallbackFast": ko_map.get(fb_fast, "-") if fb_fast else "-",
+        "fallbackCharged": ko_map.get(fb_charged, "-") if fb_charged else "-",
+        "fallbackAltCharged": ko_map.get(fb_alt, "-") if fb_alt else "-",
+        "isLegacy": len(legacy_ids) > 0,
+        "legacyMoves": legacy_ko,
+    }
+
 def main():
     db = {}
     if DB_PATH.exists():
@@ -338,105 +430,10 @@ def main():
         futs = {ex.submit(fetch_species_and_varieties, dex): dex for dex in range(1, 1026)}
         for fut in as_completed(futs):
             rows = fut.result() or []
-            poke_entries.extend(rows)
-
-    poke_entries.sort(key=lambda r: (r["dex"], 0 if r["is_default"] else 1, r["ko_name"]))
-
-    # (en_species, region_ko) -> ko_name 매핑으로 리전폼 진화체인도 분리 연결
-    en_default_ko = {}
-    en_region_ko = {}
-    for r in poke_entries:
-        if r["is_default"]:
-            en_default_ko[r["en_species"]] = r["ko_name"]
-        for key, ko_reg in REGION_SUFFIX_KO.items():
-            if f"-{key}" in r["poke_slug"]:
-                en_region_ko[(r["en_species"], ko_reg)] = r["ko_name"]
-
-    pre_evo = {}
-    for r in poke_entries:
-        evo_from_en = r.get("evo_from_en")
-        if not evo_from_en:
-            continue
-        ko_child = r["ko_name"]
-        reg_match = next((ko_reg for key, ko_reg in REGION_SUFFIX_KO.items() if f"-{key}" in r["poke_slug"]), None)
-        ko_parent = en_region_ko.get((evo_from_en, reg_match)) if reg_match else None
-        if not ko_parent:
-            ko_parent = en_default_ko.get(evo_from_en)
-        if ko_parent and ko_child != ko_parent:
-            existing = pre_evo.get(ko_parent)
-            if not existing:
-                pre_evo[ko_parent] = ko_child
-            elif isinstance(existing, list):
-                if ko_child not in existing:
-                    existing.append(ko_child)
-            elif existing != ko_child:
-                pre_evo[ko_parent] = [existing, ko_child]
-
-    pvp_map = load_pvpoke_rankings()
-    gm_poke_moves, gm_moves_meta = build_gamemaster_maps()
-
-    max_pve = max((v["pve_power"] for v in poke_entries), default=1.0)
-    tiers = []
-    seen_names = set()
-    for info in poke_entries:
-        dex = info["dex"]
-        ko_name = info["ko_name"]
-        if ko_name in seen_names:
-            continue
-        seen_names.add(ko_name)
-
-        poke_slug = info.get("poke_slug", "")
-        slug_key = re.sub(r"[^a-z0-9]", "", poke_slug.lower())
-        en_key = re.sub(r"[^a-z0-9]", "", info["en_species"].lower())
-        pvp_entry = pvp_map.get(slug_key) or pvp_map.get(en_key) or pvp_map.get(en_key.split("-")[0]) or {}
-        gm_entry = gm_poke_moves.get(slug_key) or gm_poke_moves.get(en_key) or gm_poke_moves.get(en_key.split("-")[0])
-
-        best_pvp_score = max((v.get("score", 0) for v in pvp_entry.values()), default=0.0)
-        pve_score = (info["pve_power"] / max_pve) * 100.0
-        pvp_tier = score_to_tier(best_pvp_score) if best_pvp_score > 0 else "C"
-        raid_tier = score_to_tier(pve_score)
-
-        fast = charged = alt_charged = ""
-        is_legacy = False
-        moveset = []
-        for lg in ("master", "ultra", "great"):
-            if lg in pvp_entry and pvp_entry[lg].get("moveset"):
-                moveset = pvp_entry[lg]["moveset"]
-                break
-        if moveset:
-            ko_moves = translate_moves_ko(moveset, move_cache)
-            fast = ko_moves[0] if len(ko_moves) > 0 else ""
-            charged = ko_moves[1] if len(ko_moves) > 1 else ""
-            alt_charged = ko_moves[2] if len(ko_moves) > 2 else ""
-
-        if not fast or not charged:
-            gm_fast, gm_chg, gm_alt, gm_leg = pick_best_moves_from_gamemaster(
-                gm_entry, gm_moves_meta, info.get("types_en"), move_cache
-            )
-            fast = fast or gm_fast
-            charged = charged or gm_chg
-            alt_charged = alt_charged or gm_alt
-            is_legacy = is_legacy or gm_leg
-
-        ov = overrides.get(ko_name) or overrides.get(str(dex)) or {}
-        if ov.get("raidTier"):
-            raid_tier = ov["raidTier"]
-        if ov.get("fast"):
-            fast = ov["fast"]
-        if ov.get("charged"):
-            charged = ov["charged"]
-        if ov.get("altCharged"):
-            alt_charged = ov["altCharged"]
-
-        tier = raid_tier if pve_score >= best_pvp_score else pvp_tier
-        role = "레이드/PvP" if (raid_tier in ("S", "A") and pvp_tier in ("S", "A")) else (
-            "레이드" if pve_score >= best_pvp_score else ("PvP" if best_pvp_score > 0 else "도감용")
-        )
-        keep_count = 6 if tier == "S" else (3 if tier == "A" else (2 if tier == "B" else 1))
-
-        tiers.append({
+         tiers.append({
             "dex": dex,
             "name": ko_name,
+            "formLabel": "가라르 리전폼" if "(가라르)" in ko_name else ("알로라 리전폼" if "(알로라)" in ko_name else ("히스이 리전폼" if "(히스이)" in ko_name else ("팔데아 리전폼" if "(팔데아)" in ko_name else "일반/원종"))),
             "region": info.get("region_ko") or infer_region(dex),
             "tier": tier,
             "role": role,
@@ -445,18 +442,22 @@ def main():
             "fast": fast or "-",
             "charged": charged or "-",
             "altCharged": alt_charged or "-",
+            "fallbackFast": fallback_fast,
+            "fallbackCharged": fallback_charged,
+            "fallbackAltCharged": fallback_alt,
             "isLegacy": is_legacy,
+            "legacyMoves": legacy_moves,
             "types": info["types_ko"],
             "goReleased": info["go_released"],
             "raidTier": raid_tier,
             "pvpTier": pvp_tier,
             "pveScore": round(pve_score, 1),
             "pvpScore": round(best_pvp_score, 1),
-            "note": "gamemaster+PvPoke+PokéAPI 자동 산출(리전폼 포함)" if moveset or gm_entry else "PokéAPI 기본 스키마"
-        })
+            "note": ("레거시 기술 포함 · 차선책: " + fallback_fast + " / " + fallback_charged) if is_legacy else "gamemaster+PvPoke+PokéAPI 자동 산출"
+        })    })
 
     out = {
-        "version": "2026.12.24-varieties-v6",
+        "version": "2026.12.24-legacy-types-v7",
         "updatedAt": time.strftime("%Y-%m-%d"),
         "source": "PokeAPI + PvPoke(gamemaster & rankings)",
         "preEvoMap": pre_evo,

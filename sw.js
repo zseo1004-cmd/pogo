@@ -1,5 +1,5 @@
-const CACHE_STATIC = 'pogo-org-static-v9';
-const CACHE_DB = 'pogo-org-db-v9';
+const CACHE_STATIC = 'pogo-org-static-v10';
+const CACHE_DB = 'pogo-org-db-v10';
 const STATIC_ASSETS = [
   './',
   './index.html',
