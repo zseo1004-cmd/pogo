@@ -410,13 +410,6 @@ def pick_moves_with_fallback(gm_entry, pvp_moveset, moves_meta, types_en, move_c
     }
 
 def main():
-    db = {}
-    if DB_PATH.exists():
-        try:
-            db = json.loads(DB_PATH.read_text(encoding="utf-8"))
-        except Exception:
-            db = {}
-
     overrides = {}
     if OVERRIDES_PATH.exists():
         try:
@@ -430,7 +423,151 @@ def main():
         futs = {ex.submit(fetch_species_and_varieties, dex): dex for dex in range(1, 1026)}
         for fut in as_completed(futs):
             rows = fut.result() or []
-         tiers.append({
+            poke_entries.extend(rows)
+
+    poke_entries.sort(key=lambda r: (r["dex"], 0 if r["is_default"] else 1, r["ko_name"]))
+
+    en_default_ko = {}
+    en_region_ko = {}
+    for r in poke_entries:
+        if r["is_default"]:
+            en_default_ko[r["en_species"]] = r["ko_name"]
+        for key, ko_reg in REGION_SUFFIX_KO.items():
+            if f"-{key}" in r["poke_slug"]:
+                en_region_ko[(r["en_species"], ko_reg)] = r["ko_name"]
+
+    pre_evo = {}
+    for r in poke_entries:
+        evo_from_en = r.get("evo_from_en")
+        if not evo_from_en:
+            continue
+        ko_child = r["ko_name"]
+        reg_match = next((ko_reg for key, ko_reg in REGION_SUFFIX_KO.items() if f"-{key}" in r["poke_slug"]), None)
+        ko_parent = en_region_ko.get((evo_from_en, reg_match)) if reg_match else None
+        if not ko_parent:
+            ko_parent = en_default_ko.get(evo_from_en)
+        if ko_parent and ko_child != ko_parent:
+            existing = pre_evo.get(ko_parent)
+            if not existing:
+                pre_evo[ko_parent] = ko_child
+            elif isinstance(existing, list):
+                if ko_child not in existing:
+                    existing.append(ko_child)
+            elif existing != ko_child:
+                pre_evo[ko_parent] = [existing, ko_child]
+
+    pvp_map = {}
+    gm_poke_moves = {}
+    gm_moves_meta = {}
+    try:
+        gm = fetch_json("https://raw.githubusercontent.com/pvpoke/gamemaster/master/gamemaster.json")
+        if isinstance(gm, dict):
+            pokemon_list = gm.get("pokemon") or []
+            moves_list = gm.get("moves") or []
+            for m in moves_list:
+                mid = m.get("moveId")
+                if mid:
+                    gm_moves_meta[mid] = m
+            for p in pokemon_list:
+                sid = str(p.get("speciesId") or "").lower()
+                if not sid:
+                    continue
+                key = re.sub(r"[^a-z0-9]", "", sid)
+                gm_poke_moves[key] = {
+                    "fastMoves": p.get("fastMoves") or [],
+                    "chargedMoves": p.get("chargedMoves") or [],
+                }
+        elif isinstance(gm, list):
+            for entry in gm:
+                ps = entry.get("pokemon")
+                if ps and ps.get("speciesId"):
+                    sid = str(ps["speciesId"]).lower()
+                    key = re.sub(r"[^a-z0-9]", "", sid)
+                    gm_poke_moves[key] = {
+                        "fastMoves": ps.get("fastMoves") or [],
+                        "chargedMoves": ps.get("chargedMoves") or [],
+                    }
+                mv = entry.get("move")
+                if mv and mv.get("moveId"):
+                    gm_moves_meta[mv["moveId"]] = mv
+    except Exception:
+        pass
+
+    for league, tag in (("all", "great"), ("all", "ultra"), ("all", "master")):
+        try:
+            url = f"https://pvpoke.com/data/rankings/{league}/overall/{tag}/rankings-1500.json" if tag == "great" else (
+                f"https://pvpoke.com/data/rankings/{league}/overall/{tag}/rankings-2500.json" if tag == "ultra" else
+                f"https://pvpoke.com/data/rankings/{league}/overall/{tag}/rankings-10000.json"
+            )
+            data = fetch_json(url)
+            if isinstance(data, list):
+                for rank_idx, item in enumerate(data):
+                    sid = str(item.get("speciesId") or "").lower()
+                    if not sid:
+                        continue
+                    key = re.sub(r"[^a-z0-9]", "", sid)
+                    score = max(1.0, 100.0 - rank_idx * 0.25)
+                    pvp_map.setdefault(key, {})[tag] = {
+                        "score": score,
+                        "moveset": item.get("moveset") or [],
+                    }
+        except Exception:
+            pass
+
+    max_pve = max((v["pve_power"] for v in poke_entries), default=1.0)
+    tiers = []
+    seen_names = set()
+    for info in poke_entries:
+        dex = info["dex"]
+        ko_name = info["ko_name"]
+        if ko_name in seen_names:
+            continue
+        seen_names.add(ko_name)
+
+        poke_slug = info.get("poke_slug", "")
+        slug_key = re.sub(r"[^a-z0-9]", "", poke_slug.lower())
+        en_key = re.sub(r"[^a-z0-9]", "", info["en_species"].lower())
+        pvp_entry = pvp_map.get(slug_key) or pvp_map.get(en_key) or pvp_map.get(en_key.split("-")[0]) or {}
+        gm_entry = gm_poke_moves.get(slug_key) or gm_poke_moves.get(en_key) or gm_poke_moves.get(en_key.split("-")[0])
+
+        best_pvp_score = max((v.get("score", 0) for v in pvp_entry.values()), default=0.0)
+        pve_score = (info["pve_power"] / max_pve) * 100.0
+        pvp_tier = score_to_tier(best_pvp_score) if best_pvp_score > 0 else "C"
+        raid_tier = score_to_tier(pve_score)
+
+        moveset = []
+        for lg in ("master", "ultra", "great"):
+            if lg in pvp_entry and pvp_entry[lg].get("moveset"):
+                moveset = pvp_entry[lg]["moveset"]
+                break
+
+        mv = pick_moves_with_fallback(gm_entry, moveset, gm_moves_meta, info.get("types_en"), move_cache)
+        fast = mv["fast"]
+        charged = mv["charged"]
+        alt_charged = mv["altCharged"]
+        fallback_fast = mv["fallbackFast"]
+        fallback_charged = mv["fallbackCharged"]
+        fallback_alt = mv["fallbackAltCharged"]
+        is_legacy = mv["isLegacy"]
+        legacy_moves = mv["legacyMoves"]
+
+        ov = overrides.get(ko_name) or overrides.get(str(dex)) or {}
+        if ov.get("raidTier"):
+            raid_tier = ov["raidTier"]
+        if ov.get("fast"):
+            fast = ov["fast"]
+        if ov.get("charged"):
+            charged = ov["charged"]
+        if ov.get("altCharged"):
+            alt_charged = ov["altCharged"]
+
+        tier = raid_tier if pve_score >= best_pvp_score else pvp_tier
+        role = "레이드/PvP" if (raid_tier in ("S", "A") and pvp_tier in ("S", "A")) else (
+            "레이드" if pve_score >= best_pvp_score else ("PvP" if best_pvp_score > 0 else "도감용")
+        )
+        keep_count = 6 if tier == "S" else (3 if tier == "A" else (2 if tier == "B" else 1))
+
+        tiers.append({
             "dex": dex,
             "name": ko_name,
             "formLabel": "가라르 리전폼" if "(가라르)" in ko_name else ("알로라 리전폼" if "(알로라)" in ko_name else ("히스이 리전폼" if "(히스이)" in ko_name else ("팔데아 리전폼" if "(팔데아)" in ko_name else "일반/원종"))),
@@ -454,17 +591,19 @@ def main():
             "pveScore": round(pve_score, 1),
             "pvpScore": round(best_pvp_score, 1),
             "note": ("레거시 기술 포함 · 차선책: " + fallback_fast + " / " + fallback_charged) if is_legacy else "gamemaster+PvPoke+PokéAPI 자동 산출"
-        })    })
+        })
 
+    updated_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     out = {
-        "version": "2026.12.24-legacy-types-v7",
-        "updatedAt": time.strftime("%Y-%m-%d"),
-        "source": "PokeAPI + PvPoke(gamemaster & rankings)",
+        "version": "2026.12.24-legacy-types-v8",
+        "updatedAt": updated_at,
+        "count": len(tiers),
         "preEvoMap": pre_evo,
         "tiers": tiers,
     }
-    DB_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Updated {DB_PATH}: {len(tiers)} species, {len(pre_evo)} preEvo entries, {len(move_cache)} cached moves")
+    OUT_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    save_move_cache(move_cache)
+    print(f"Updated {OUT_PATH}: {len(tiers)} entries")
 
 if __name__ == "__main__":
     main()
