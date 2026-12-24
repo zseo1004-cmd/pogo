@@ -237,6 +237,86 @@ def pick_best_moves_from_gamemaster(gm_entry, moves_meta, types_en, move_cache):
     is_legacy = any("LEGACY" in str(m).upper() for m in selected)
     return fast_ko, charged_ko, alt_ko, is_legacy
 
+
+REGION_SUFFIX_KO = {
+    "alola": "알로라",
+    "galar": "가라르",
+    "hisui": "히스이",
+    "paldea": "팔데아",
+}
+
+def infer_variety_ko_name(base_ko_name, variety_slug, is_default):
+    slug = str(variety_slug or "").lower()
+    if is_default:
+        return base_ko_name
+    for key, ko_region in REGION_SUFFIX_KO.items():
+        if f"-{key}" in slug:
+            return f"{base_ko_name}({ko_region})"
+    # Skip mega/gmax/totem noise unless regional
+    return None
+
+def fetch_species_and_varieties(dex):
+    sp = fetch_json(f"https://pokeapi.co/api/v2/pokemon-species/{dex}")
+    if not sp:
+        return []
+    ko_name = f"Dex#{dex:04d}"
+    for n in sp.get("names", []):
+        if n.get("language", {}).get("name") == "ko":
+            ko_name = n.get("name")
+            break
+    evo_from = sp.get("evolves_from_species")
+    evo_from_en = evo_from.get("name") if evo_from else None
+
+    varieties = sp.get("varieties") or []
+    results = []
+    for v in varieties:
+        is_default = bool(v.get("is_default"))
+        poke_obj = v.get("pokemon") or {}
+        poke_name = str(poke_obj.get("name") or "").lower()
+        poke_url = poke_obj.get("url") or ""
+        var_ko = infer_variety_ko_name(ko_name, poke_name, is_default)
+        if not var_ko:
+            continue
+
+        pk = fetch_json(poke_url) if poke_url else fetch_json(f"https://pokeapi.co/api/v2/pokemon/{poke_name}")
+        types_ko = []
+        types_en = []
+        atk = def_ = hp = 100
+        if pk:
+            for t in sorted(pk.get("types", []), key=lambda x: x.get("slot", 99)):
+                t_en = t.get("type", {}).get("name", "")
+                types_en.append(t_en)
+                if t_en in TYPE_KO:
+                    types_ko.append(TYPE_KO[t_en])
+            stats = {s["stat"]["name"]: s["base_stat"] for s in pk.get("stats", [])}
+            atk = stats.get("attack", 100)
+            def_ = stats.get("defense", 100)
+            hp = stats.get("hp", 100)
+
+        # Regional form region override
+        region_ko = infer_region(dex)
+        for key, ko_reg in REGION_SUFFIX_KO.items():
+            if f"-{key}" in poke_name:
+                region_ko = ko_reg
+                break
+
+        pve_power = (atk * 1.4 + hp * 0.4 + def_ * 0.2)
+        results.append({
+            "dex": dex,
+            "is_default": is_default,
+            "ko_name": var_ko,
+            "base_ko_name": ko_name,
+            "en_species": sp.get("name", ""),
+            "poke_slug": poke_name,
+            "region_ko": region_ko,
+            "types_ko": types_ko,
+            "types_en": types_en,
+            "pve_power": pve_power,
+            "evo_from_en": evo_from_en,
+            "go_released": dex <= 990,
+        })
+    return results
+
 def main():
     db = {}
     if DB_PATH.exists():
@@ -253,58 +333,69 @@ def main():
             overrides = {}
 
     move_cache = load_move_cache()
-    poke_results = {}
+    poke_entries = []
     with ThreadPoolExecutor(max_workers=12) as ex:
-        futs = {ex.submit(fetch_species_info, dex): dex for dex in range(1, 1026)}
+        futs = {ex.submit(fetch_species_and_varieties, dex): dex for dex in range(1, 1026)}
         for fut in as_completed(futs):
-            info = fut.result()
-            if info:
-                poke_results[info["dex"]] = info
+            rows = fut.result() or []
+            poke_entries.extend(rows)
 
-    en_to_ko = {v["en_species"]: v["ko_name"] for v in poke_results.values()}
+    poke_entries.sort(key=lambda r: (r["dex"], 0 if r["is_default"] else 1, r["ko_name"]))
+
+    # (en_species, region_ko) -> ko_name 매핑으로 리전폼 진화체인도 분리 연결
+    en_default_ko = {}
+    en_region_ko = {}
+    for r in poke_entries:
+        if r["is_default"]:
+            en_default_ko[r["en_species"]] = r["ko_name"]
+        for key, ko_reg in REGION_SUFFIX_KO.items():
+            if f"-{key}" in r["poke_slug"]:
+                en_region_ko[(r["en_species"], ko_reg)] = r["ko_name"]
+
     pre_evo = {}
-    for info in poke_results.values():
-        evo_from_en = info.get("evo_from_en")
-        if evo_from_en and evo_from_en in en_to_ko:
-            ko_child = info["ko_name"]
-            ko_parent = en_to_ko[evo_from_en]
-            if ko_child != ko_parent:
-                existing = pre_evo.get(ko_parent)
-                if not existing:
-                    pre_evo[ko_parent] = ko_child
-                elif isinstance(existing, list):
-                    if ko_child not in existing:
-                        existing.append(ko_child)
-                elif existing != ko_child:
-                    pre_evo[ko_parent] = [existing, ko_child]
+    for r in poke_entries:
+        evo_from_en = r.get("evo_from_en")
+        if not evo_from_en:
+            continue
+        ko_child = r["ko_name"]
+        reg_match = next((ko_reg for key, ko_reg in REGION_SUFFIX_KO.items() if f"-{key}" in r["poke_slug"]), None)
+        ko_parent = en_region_ko.get((evo_from_en, reg_match)) if reg_match else None
+        if not ko_parent:
+            ko_parent = en_default_ko.get(evo_from_en)
+        if ko_parent and ko_child != ko_parent:
+            existing = pre_evo.get(ko_parent)
+            if not existing:
+                pre_evo[ko_parent] = ko_child
+            elif isinstance(existing, list):
+                if ko_child not in existing:
+                    existing.append(ko_child)
+            elif existing != ko_child:
+                pre_evo[ko_parent] = [existing, ko_child]
 
     pvp_map = load_pvpoke_rankings()
     gm_poke_moves, gm_moves_meta = build_gamemaster_maps()
 
-    max_pve = max((v["pve_power"] for v in poke_results.values()), default=1.0)
+    max_pve = max((v["pve_power"] for v in poke_entries), default=1.0)
     tiers = []
-    for dex in range(1, 1026):
-        info = poke_results.get(dex) or {
-            "dex": dex,
-            "ko_name": f"Dex#{dex:04d}",
-            "en_species": "",
-            "types_ko": [],
-            "types_en": [],
-            "pve_power": 100.0,
-            "evo_from_en": None,
-            "go_released": dex <= 990,
-        }
+    seen_names = set()
+    for info in poke_entries:
+        dex = info["dex"]
         ko_name = info["ko_name"]
+        if ko_name in seen_names:
+            continue
+        seen_names.add(ko_name)
+
+        poke_slug = info.get("poke_slug", "")
+        slug_key = re.sub(r"[^a-z0-9]", "", poke_slug.lower())
         en_key = re.sub(r"[^a-z0-9]", "", info["en_species"].lower())
-        pvp_entry = pvp_map.get(en_key) or pvp_map.get(en_key.split("-")[0]) or {}
-        gm_entry = gm_poke_moves.get(en_key) or gm_poke_moves.get(en_key.split("-")[0])
+        pvp_entry = pvp_map.get(slug_key) or pvp_map.get(en_key) or pvp_map.get(en_key.split("-")[0]) or {}
+        gm_entry = gm_poke_moves.get(slug_key) or gm_poke_moves.get(en_key) or gm_poke_moves.get(en_key.split("-")[0])
 
         best_pvp_score = max((v.get("score", 0) for v in pvp_entry.values()), default=0.0)
         pve_score = (info["pve_power"] / max_pve) * 100.0
         pvp_tier = score_to_tier(best_pvp_score) if best_pvp_score > 0 else "C"
         raid_tier = score_to_tier(pve_score)
 
-        # 1) PvPoke 랭킹 추천 기술 우선
         fast = charged = alt_charged = ""
         is_legacy = False
         moveset = []
@@ -318,7 +409,6 @@ def main():
             charged = ko_moves[1] if len(ko_moves) > 1 else ""
             alt_charged = ko_moves[2] if len(ko_moves) > 2 else ""
 
-        # 2) 랭킹에 없으면 gamemaster.json 기반 자동 추천 기술 산출
         if not fast or not charged:
             gm_fast, gm_chg, gm_alt, gm_leg = pick_best_moves_from_gamemaster(
                 gm_entry, gm_moves_meta, info.get("types_en"), move_cache
@@ -328,7 +418,6 @@ def main():
             alt_charged = alt_charged or gm_alt
             is_legacy = is_legacy or gm_leg
 
-        # 3) 수동 보강(raid_overrides.json) 병합
         ov = overrides.get(ko_name) or overrides.get(str(dex)) or {}
         if ov.get("raidTier"):
             raid_tier = ov["raidTier"]
@@ -348,7 +437,7 @@ def main():
         tiers.append({
             "dex": dex,
             "name": ko_name,
-            "region": infer_region(dex),
+            "region": info.get("region_ko") or infer_region(dex),
             "tier": tier,
             "role": role,
             "keepCount": keep_count,
@@ -363,11 +452,11 @@ def main():
             "pvpTier": pvp_tier,
             "pveScore": round(pve_score, 1),
             "pvpScore": round(best_pvp_score, 1),
-            "note": "gamemaster+PvPoke+PokéAPI 자동 산출" if moveset or gm_entry else "PokéAPI 기본 스키마"
+            "note": "gamemaster+PvPoke+PokéAPI 자동 산출(리전폼 포함)" if moveset or gm_entry else "PokéAPI 기본 스키마"
         })
 
     out = {
-        "version": "2026.12.24-gamemaster-pvpoke-v4",
+        "version": "2026.12.24-varieties-v6",
         "updatedAt": time.strftime("%Y-%m-%d"),
         "source": "PokeAPI + PvPoke(gamemaster & rankings)",
         "preEvoMap": pre_evo,
