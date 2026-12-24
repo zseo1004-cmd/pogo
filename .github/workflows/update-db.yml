@@ -27,6 +27,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add pokemon_db.json
+          git add pokemon_db.json move_ko_cache.json 2>/dev/null || git add pokemon_db.json
           git diff --staged --quiet || git commit -m "chore: update pokemon_db.json"
           git push
