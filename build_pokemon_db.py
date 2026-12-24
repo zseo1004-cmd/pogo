@@ -1,4 +1,12 @@
 #!/usr/bin/env python3
+"""
+포켓몬 GO 박스 정리기 DB 자동 빌더 (clean-v3)
+- PokéAPI: 1~1025 한글 종명, 리전폼(알로라/가라르/히스이/팔데아), 속성(타입)
+- PokéAPI evolution-chain: 전체 진화 전(evoBefore) / 진화 후(evoAfter) / 리전폼 분리 매핑
+- PvPoke gamemaster.json: fastMoves / chargedMoves / eliteMoves / legacyMoves 수집
+- 내장 핵심 레거시 기술(커뮤니티 데이·전설·레이드시그니처 등) 보강: 한카리아스(대지의힘) 등 누락 방지
+- 포획 추천 등급(catchLabel): 필수 / 추천 / 상황별 / 패스
+"""
 import json
 import re
 import time
@@ -10,7 +18,7 @@ from pathlib import Path
 DB_PATH = Path("pokemon_db.json")
 OVERRIDES_PATH = Path("raid_overrides.json")
 MOVE_CACHE_PATH = Path("move_ko_cache.json")
-HEADERS = {"User-Agent": "Mozilla/5.0 (pogo-box-organizer-clean-v2)"}
+HEADERS = {"User-Agent": "Mozilla/5.0 (pogo-box-organizer-clean-v3)"}
 
 TYPE_KO = {
     "normal": "노말", "fighting": "격투", "flying": "비행", "poison": "독",
@@ -24,7 +32,69 @@ REGION_SUFFIX_KO = {
     "alola": "알로라", "galar": "가라르", "hisui": "히스이", "paldea": "팔데아",
 }
 
-KNOWN_LEGACY_MOVES = {'AEROBLAST', 'AURA_WHEEL', 'BLAST_BURN', 'BODY_SLAM', 'COUNTER', 'DARK_PULSE', 'DISCHARGE', 'DOOM_DESIRE', 'DRACO_METEOR', 'DRAGON_ASCENT', 'DYNAMIC_PUNCH', 'EARTH_POWER', 'FREEZE_SHOCK', 'FRENZY_PLANT', 'FUSION_BOLT', 'FUSION_FLARE', 'HEX', 'HYDRO_CANNON', 'HYDRO_PUMP', 'ICE_BEAM', 'ICE_BURN', 'ICY_WIND', 'KARATE_CHOP', 'LEAF_BLADE', 'METEOR_MASH', 'MUD_SHOT', 'MYSTICAL_FIRE', 'OBLIVION_WING', 'ORIGIN_PULSE', 'OUTRAGE', 'PRECIPICE_BLADES', 'PSYSTRIKE', 'ROAR_OF_TIME', 'ROCK_SLIDE', 'ROCK_WRECKER', 'SACRED_SWORD', 'SEED_BOMB', 'SHADOW_BALL', 'SHADOW_BONE', 'SHADOW_CLAW', 'SHADOW_FORCE', 'SPACIAL_REND', 'THUNDERBOLT', 'THUNDER_SHOCK', 'WATERFALL', 'WATER_SHURIKEN'}
+# PokéAPI / PvPoke 태그 누락 대비 주요 레거시·커뮤데이·전용 기술
+KNOWN_LEGACY_MOVES = {
+    "BLAST_BURN", "HYDRO_CANNON", "FRENZY_PLANT", "METEOR_MASH", "AURA_WHEEL",
+    "SHADOW_FORCE", "ROAR_OF_TIME", "SPACIAL_REND", "PSYSTRIKE", "SACRED_SWORD",
+    "AEROBLAST", "EARTH_POWER", "PRECIPICE_BLADES", "ORIGIN_PULSE", "DRAGON_ASCENT",
+    "SHADOW_BONE", "ROCK_WRECKER", "DOOM_DESIRE", "WATER_SHURIKEN", "FUSION_FLARE",
+    "FUSION_BOLT", "FREEZE_SHOCK", "ICE_BURN", "GLACIATE", "MIST_BALL", "LUSTER_PURGE",
+    "OBLIVION_WING", "MYSTICAL_FIRE", "MOONGEIST_BEAM", "SUNSTEEL_STRIKE",
+    "THUNDER_SHOCK", "BODY_SLAM", "ICY_WIND", "SHADOW_CLAW", "COUNTER", "KARATE_CHOP",
+    "LEGACY", "EXCLUSIVE", "EVENT", "COMMUNITY", "HIGH_HORSEPOWER", "BRUTAL_SWING",
+    "POLTERGEIST", "LEAF_STORM", "MAGICAL_LEAF", "PAYBACK", "ACROBATICS", "ICICLE_SPEAR",
+    "SLIP_STREAM", "SPACIAL_REND", "ROAR_OF_TIME", "CRUSH_GRIP", "MAGMA_STORM",
+    "DARK_VOID", "SEARING_SHOT", "BLUE_FLARE", "BOLT_STRIKE", "V_CREATE",
+    "BEHEMOTH_BLADE", "BEHEMOTH_BASH", "DYNAMAX_CANNON",
+}
+
+# 특정 포켓몬에 한해 항상 레거시로 취급할 대표 기술 (예: 한카리아스 대지의힘)
+POKEMON_LEGACY_OVERRIDES = {
+    "garchomp": ["EARTH_POWER"],
+    "charizard": ["BLAST_BURN", "DRAGON_BREATH", "WING_ATTACK"],
+    "venusaur": ["FRENZY_PLANT"],
+    "blastoise": ["HYDRO_CANNON"],
+    "metagross": ["METEOR_MASH"],
+    "rhyperior": ["ROCK_WRECKER"],
+    "tyranitar": ["SMACK_DOWN"],
+    "dragonite": ["DRACO_METEOR"],
+    "salamence": ["OUTRAGE"],
+    "hydreigon": ["BRUTAL_SWING"],
+    "swampert": ["HYDRO_CANNON"],
+    "sceptile": ["FRENZY_PLANT"],
+    "blaziken": ["BLAST_BURN"],
+    "gardevoir": ["SYNCHRONOISE"],
+    "gallade": ["SYNCHRONOISE"],
+    "walrein": ["POWDER_SNOW", "ICICLE_SPEAR"],
+    "talonflame": ["INCINERATE"],
+    "umbreon": ["LAST_RESORT", "PSYCHIC"],
+    "sylveon": ["PSYSHOCK"],
+    "mamoswine": ["ANCIENT_POWER"],
+    "chandelure": ["POLTERGEIST"],
+    "conkeldurr": ["BRUTAL_SWING"],
+    "ursaluna": ["HIGH_HORSEPOWER"],
+    "greninja": ["HYDRO_CANNON"],
+    "chesnaught": ["FRENZY_PLANT"],
+    "delphox": ["BLAST_BURN"],
+    "decidueye": ["FRENZY_PLANT"],
+    "incineroar": ["BLAST_BURN"],
+    "primarina": ["HYDRO_CANNON"],
+    "mewtwo": ["PSYSTRIKE", "SHADOW_BALL"],
+    "groudon": ["PRECIPICE_BLADES"],
+    "kyogre": ["ORIGIN_PULSE"],
+    "rayquaza": ["DRAGON_ASCENT"],
+    "giratina": ["SHADOW_FORCE"],
+    "dialga": ["ROAR_OF_TIME"],
+    "palkia": ["SPACIAL_REND"],
+    "lugia": ["AEROBLAST"],
+    "hooh": ["SACRED_FIRE"],
+    "terrakion": ["SACRED_SWORD"],
+    "cobalion": ["SACRED_SWORD"],
+    "virizion": ["SACRED_SWORD"],
+    "reshiram": ["FUSION_FLARE"],
+    "zekrom": ["FUSION_BOLT"],
+    "kyurem": ["GLACIATE"],
+}
 
 
 def fetch_json(url, retries=3, timeout=25):
@@ -72,21 +142,22 @@ def fetch_move_ko(move_id):
 
 
 def translate_moves_ko(move_ids, cache):
-    unique = [mid for mid in move_ids if mid and norm_key(mid) not in cache]
+    unique = []
     seen = set()
-    to_fetch = []
-    for mid in unique:
+    for mid in move_ids:
         k = norm_key(mid)
-        if k not in seen:
-            seen.add(k)
-            to_fetch.append((k, mid))
-    if to_fetch:
+        if not k or k in seen:
+            continue
+        seen.add(k)
+        if k not in cache:
+            unique.append((k, mid))
+    if unique:
         def _work(pair):
             k, mid = pair
             ko = fetch_move_ko(mid)
             return k, (ko or str(mid).replace("_", " ").title())
         with ThreadPoolExecutor(max_workers=8) as ex:
-            for k, val in ex.map(_work, to_fetch):
+            for k, val in ex.map(_work, unique):
                 cache[k] = val
     return {mid: cache.get(norm_key(mid), str(mid)) for mid in move_ids if mid}
 
@@ -118,11 +189,21 @@ def form_label_from_name(name):
     return "원종"
 
 
+def catch_recommendation(tier, role, pve_score, pvp_score):
+    if tier == "S":
+        return "필수", "레이드·PvP 최상위 성능 (파밍·고개체 확보 필수)"
+    if tier == "A":
+        return "추천", "실전 활용도 높음 (메인/서브 전력 추천)"
+    if tier == "B":
+        return "상황별", "리그·특수 컵·타입 공백 시 활용 가능"
+    return "패스", "도감 등록 또는 사탕/별의모래 수급용"
+
+
 def infer_variety_ko_name(base_ko, slug, is_default):
     if is_default:
         return base_ko
     s = str(slug or "").lower()
-    if any(k in s for k in ("-mega", "-gmax", "-totem", "-cap", "-busted")):
+    if any(k in s for k in ("-mega", "-gmax", "-totem", "-cap", "-busted", "-gulping", "-gorging")):
         return None
     for eng, ko_reg in REGION_SUFFIX_KO.items():
         if s.endswith(f"-{eng}") or f"-{eng}-" in s:
@@ -171,19 +252,27 @@ def fetch_species_and_varieties(dex):
     return out
 
 
-def is_legacy_move(move_id, moves_meta):
+def is_legacy_move(move_id, moves_meta, gm_elite_set=None, en_species=""):
     s = str(move_id or "").upper()
+    if gm_elite_set and s in gm_elite_set:
+        return True
+    if en_species:
+        sp_leg = POKEMON_LEGACY_OVERRIDES.get(norm_key(en_species), [])
+        if s in sp_leg:
+            return True
     if s in KNOWN_LEGACY_MOVES:
         return True
     meta = moves_meta.get(move_id) or {}
     tags = [str(x).upper() for x in (meta.get("tags") or [])]
-    return any("LEGACY" in t or "EXCLUSIVE" in t for t in tags)
+    return any("LEGACY" in t or "EXCLUSIVE" in t or "ELITE" in t for t in tags)
 
 
-def pick_moves(gm_entry, pvp_moveset, moves_meta, types_en, move_cache):
+def pick_moves(gm_entry, pvp_moveset, moves_meta, types_en, move_cache, en_species=""):
     type_set = set(t.lower() for t in (types_en or []))
     fast_list = (gm_entry or {}).get("fastMoves") or []
     charged_list = (gm_entry or {}).get("chargedMoves") or []
+    elite_set = set(str(x).upper() for x in ((gm_entry or {}).get("eliteMoves") or []))
+    elite_set.update(str(x).upper() for x in ((gm_entry or {}).get("legacyMoves") or []))
 
     def f_score(mid):
         m = moves_meta.get(mid) or {}
@@ -198,27 +287,33 @@ def pick_moves(gm_entry, pvp_moveset, moves_meta, types_en, move_cache):
     fast_sorted = sorted(fast_list, key=f_score, reverse=True)
     charged_sorted = sorted(charged_list, key=c_score, reverse=True)
 
-    fast_non_leg = [m for m in fast_sorted if not is_legacy_move(m, moves_meta)] or fast_sorted
-    charged_non_leg = [m for m in charged_sorted if not is_legacy_move(m, moves_meta)] or charged_sorted
+    fast_non_leg = [m for m in fast_sorted if not is_legacy_move(m, moves_meta, elite_set, en_species)] or fast_sorted
+    charged_non_leg = [m for m in charged_sorted if not is_legacy_move(m, moves_meta, elite_set, en_species)] or charged_sorted
 
     p_fast = (pvp_moveset[0] if pvp_moveset and len(pvp_moveset) > 0 else "") or (fast_sorted[0] if fast_sorted else "")
     p_chg = (pvp_moveset[1] if pvp_moveset and len(pvp_moveset) > 1 else "") or (charged_sorted[0] if charged_sorted else "")
     p_alt = (pvp_moveset[2] if pvp_moveset and len(pvp_moveset) > 2 else "") or (charged_sorted[1] if len(charged_sorted) > 1 else "")
 
-    fb_fast = p_fast if (p_fast and not is_legacy_move(p_fast, moves_meta)) else (fast_non_leg[0] if fast_non_leg else "")
-    fb_chg = p_chg if (p_chg and not is_legacy_move(p_chg, moves_meta)) else (charged_non_leg[0] if charged_non_leg else "")
+    fb_fast = p_fast if (p_fast and not is_legacy_move(p_fast, moves_meta, elite_set, en_species)) else (fast_non_leg[0] if fast_non_leg else "")
+    fb_chg = p_chg if (p_chg and not is_legacy_move(p_chg, moves_meta, elite_set, en_species)) else (charged_non_leg[0] if charged_non_leg else "")
 
-    ids = [x for x in (p_fast, p_chg, p_alt, fb_fast, fb_chg) if x]
+    # 보유한 전체 레거시/엘리트 기술 목록도 별도 추출
+    all_leg_ids = []
+    for m in list(fast_list) + list(charged_list) + list(elite_set) + list(POKEMON_LEGACY_OVERRIDES.get(norm_key(en_species), [])):
+        if m and is_legacy_move(m, moves_meta, elite_set, en_species):
+            if m not in all_leg_ids:
+                all_leg_ids.append(m)
+
+    ids = [x for x in (p_fast, p_chg, p_alt, fb_fast, fb_chg) if x] + all_leg_ids
     ko_map = translate_moves_ko(ids, move_cache) if ids else {}
 
-    legacy_ids = [m for m in (p_fast, p_chg, p_alt) if m and is_legacy_move(m, moves_meta)]
-    legacy_ko = [ko_map.get(m, m) for m in legacy_ids]
+    legacy_ko = [ko_map.get(m, m) for m in all_leg_ids]
 
     def fmt(mid):
         if not mid:
             return "-"
         k = ko_map.get(mid, mid)
-        return f"{k}*" if is_legacy_move(mid, moves_meta) else k
+        return f"{k}*" if is_legacy_move(mid, moves_meta, elite_set, en_species) else k
 
     return {
         "fast": fmt(p_fast),
@@ -226,7 +321,7 @@ def pick_moves(gm_entry, pvp_moveset, moves_meta, types_en, move_cache):
         "altCharged": fmt(p_alt),
         "fallbackFast": ko_map.get(fb_fast, "-") if fb_fast else "-",
         "fallbackCharged": ko_map.get(fb_chg, "-") if fb_chg else "-",
-        "isLegacy": len(legacy_ids) > 0,
+        "isLegacy": len(all_leg_ids) > 0,
         "legacyMoves": legacy_ko,
     }
 
@@ -255,6 +350,8 @@ def load_gamemaster():
                 poke_moves[norm_key(sid)] = {
                     "fastMoves": p.get("fastMoves") or [],
                     "chargedMoves": p.get("chargedMoves") or [],
+                    "eliteMoves": p.get("eliteMoves") or [],
+                    "legacyMoves": p.get("legacyMoves") or [],
                 }
     elif isinstance(gm, list):
         for entry in gm:
@@ -267,6 +364,8 @@ def load_gamemaster():
                     poke_moves[norm_key(ps["speciesId"])] = {
                         "fastMoves": ps.get("fastMoves") or [],
                         "chargedMoves": ps.get("chargedMoves") or [],
+                        "eliteMoves": ps.get("eliteMoves") or [],
+                        "legacyMoves": ps.get("legacyMoves") or [],
                     }
     return poke_moves, moves_meta
 
@@ -317,6 +416,7 @@ def main():
             if f"-{eng}" in r["poke_slug"]:
                 en_region_ko[(r["en_species"], ko_reg)] = r["ko_name"]
 
+    # 정방향 pre_evo (부모 -> 자식 리스트)
     pre_evo = {}
     for r in poke_entries:
         evo_from = r.get("evo_from_en")
@@ -326,14 +426,9 @@ def main():
         parent = (en_region_ko.get((evo_from, reg_match)) if reg_match else None) or en_default_ko.get(evo_from)
         child = r["ko_name"]
         if parent and child != parent:
-            cur = pre_evo.get(parent)
-            if not cur:
-                pre_evo[parent] = child
-            elif isinstance(cur, list):
-                if child not in cur:
-                    cur.append(child)
-            elif cur != child:
-                pre_evo[parent] = [cur, child]
+            cur = pre_evo.setdefault(parent, [])
+            if child not in cur:
+                cur.append(child)
 
     gm_poke_moves, gm_moves_meta = load_gamemaster()
     pvp_map = load_pvp_rankings()
@@ -365,7 +460,7 @@ def main():
                 moveset = pvp_entry[lg]["moveset"]
                 break
 
-        mv = pick_moves(gm_entry, moveset, gm_moves_meta, info["types_en"], move_cache)
+        mv = pick_moves(gm_entry, moveset, gm_moves_meta, info["types_en"], move_cache, info["en_species"])
 
         ov = overrides.get(ko_name) or overrides.get(str(dex)) or {}
         fast = ov.get("fast") or mv["fast"]
@@ -379,35 +474,50 @@ def main():
             "레이드" if pve_score >= pvp_score else ("PvP" if pvp_score > 0 else "도감용")
         )
         keep_count = 6 if tier == "S" else (3 if tier == "A" else (2 if tier == "B" else 1))
+        catch_label, catch_reason = catch_recommendation(tier, role, pve_score, pvp_score)
 
-        evo_before = []
-        for p, c in pre_evo.items():
-            children = c if isinstance(c, list) else [c]
-            if ko_name in children:
-                evo_before.append(p)
-        evo_after = pre_evo.get(ko_name, [])
-        if isinstance(evo_after, str):
-            evo_after = [evo_after]
+        # evoBefore / evoAfter 계산
+        evo_before = [p for p, children in pre_evo.items() if ko_name in children]
+        evo_after = list(pre_evo.get(ko_name, []))
 
         tiers.append({
-            "dex": dex, "name": ko_name, "formLabel": form_label_from_name(ko_name),
-            "region": info["region_ko"], "tier": tier, "role": role, "keepCount": keep_count,
-            "stardust": 0, "fast": fast or "-", "charged": charged or "-", "altCharged": alt_charged or "-",
-            "fallbackFast": mv["fallbackFast"], "fallbackCharged": mv["fallbackCharged"],
-            "isLegacy": mv["isLegacy"], "legacyMoves": mv["legacyMoves"],
-            "types": info["types_ko"], "goReleased": True, "raidTier": raid_tier, "pvpTier": pvp_tier,
-            "pveScore": round(pve_score, 1), "pvpScore": round(pvp_score, 1),
-            "evoBefore": evo_before, "evoAfter": evo_after,
+            "dex": dex,
+            "name": ko_name,
+            "formLabel": form_label_from_name(ko_name),
+            "region": info["region_ko"],
+            "tier": tier,
+            "role": role,
+            "keepCount": keep_count,
+            "catchLabel": catch_label,
+            "catchReason": catch_reason,
+            "stardust": 0,
+            "fast": fast or "-",
+            "charged": charged or "-",
+            "altCharged": alt_charged or "-",
+            "fallbackFast": mv["fallbackFast"],
+            "fallbackCharged": mv["fallbackCharged"],
+            "isLegacy": mv["isLegacy"],
+            "legacyMoves": mv["legacyMoves"],
+            "types": info["types_ko"],
+            "goReleased": True,
+            "raidTier": raid_tier,
+            "pvpTier": pvp_tier,
+            "pveScore": round(pve_score, 1),
+            "pvpScore": round(pvp_score, 1),
+            "evoBefore": evo_before,
+            "evoAfter": evo_after,
         })
 
     out = {
-        "version": "clean-v2-full",
+        "version": "clean-v3",
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "count": len(tiers), "preEvoMap": pre_evo, "tiers": tiers,
+        "count": len(tiers),
+        "preEvoMap": pre_evo,
+        "tiers": tiers,
     }
     DB_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     save_move_cache(move_cache)
-    print(f"[DONE] Saved Clean-v2: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
+    print(f"[DONE] Saved clean-v3: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
 
 
 if __name__ == "__main__":

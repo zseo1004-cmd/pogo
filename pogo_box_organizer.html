@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>포켓몬 GO 박스 정리기 (Clean v2)</title>
+  <title>포켓몬 GO 박스 정리기 (Clean v3)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -13,19 +13,19 @@
     <header class="flex items-center justify-between gap-2">
       <div>
         <h1 class="text-lg font-extrabold tracking-tight">포켓몬 GO 박스 정리기</h1>
-        <p class="text-xs text-slate-500 dark:text-slate-400">원종·리전폼 구분 · 속성 · 진화경로 · 레거시 차선책</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">포획 필수/추천/패스 · 리전폼 · 진화경로 · 레거시/차선책</p>
       </div>
       <span id="db-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200">DB 로딩중...</span>
     </header>
 
     <section class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-sm">
-      <input id="search-input" type="search" placeholder="포켓몬 이름 검색 (예: 메더, 가디, 야돈, 망나뇽)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+      <input id="search-input" type="search" placeholder="포켓몬 이름·속성 검색 (예: 한카리아스, 흥나숭, 메더)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
       <div class="flex flex-wrap gap-1.5" id="grade-filters">
         <button data-grade="ALL" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900">전체</button>
-        <button data-grade="S" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">S</button>
-        <button data-grade="A" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">A</button>
-        <button data-grade="B" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">B</button>
-        <button data-grade="C" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">C</button>
+        <button data-grade="S" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">S(필수)</button>
+        <button data-grade="A" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">A(추천)</button>
+        <button data-grade="B" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">B(상황별)</button>
+        <button data-grade="C" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">C(패스)</button>
         <button id="legacy-only-btn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-900">★레거시만</button>
       </div>
       <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
@@ -54,6 +54,21 @@
       '악': 'bg-neutral-300 text-neutral-900', '페어리': 'bg-fuchsia-200 text-fuchsia-900',
     };
 
+    const CATCH_STYLE = {
+      '필수': 'bg-rose-600 text-white',
+      '추천': 'bg-emerald-600 text-white',
+      '상황별': 'bg-amber-500 text-white',
+      '패스': 'bg-slate-400 text-white dark:bg-slate-600',
+    };
+
+    function getCatchInfo(t) {
+      if (t.catchLabel) return { label: t.catchLabel, reason: t.catchReason || '' };
+      if (t.tier === 'S') return { label: '필수', reason: '최상위 전력' };
+      if (t.tier === 'A') return { label: '추천', reason: '실전 활용도 높음' };
+      if (t.tier === 'B') return { label: '상황별', reason: '특수 컵·대체 전력' };
+      return { label: '패스', reason: '도감·사탕 수급용' };
+    }
+
     function formBadge(name, formLabel) {
       const label = formLabel || (name.includes('(가라르)') ? '가라르 리전폼' : name.includes('(알로라)') ? '알로라 리전폼' : name.includes('(히스이)') ? '히스이 리전폼' : name.includes('(팔데아)') ? '팔데아 리전폼' : '원종');
       const isReg = label !== '원종';
@@ -73,6 +88,7 @@
     }
 
     function renderCard(t) {
+      const cInfo = getCatchInfo(t);
       const hasLegacy = Boolean(t.isLegacy || (Array.isArray(t.legacyMoves) && t.legacyMoves.length) || String(t.fast || '').includes('*') || String(t.charged || '').includes('*'));
       const evoBeforeHtml = (Array.isArray(t.evoBefore) && t.evoBefore.length)
         ? `<div class="text-[11px] text-slate-500 dark:text-slate-400">진화 전: ${t.evoBefore.map(p => `<button onclick="triggerSearch('${esc(p)}')" class="font-bold underline text-indigo-600 dark:text-indigo-400">${esc(p)}</button>`).join(', ')}</div>`
@@ -93,6 +109,7 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="font-bold text-sm text-slate-900 dark:text-slate-100">${esc(t.name)}</span>
                 <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900">${esc(t.tier || 'C')}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${CATCH_STYLE[cInfo.label] || 'bg-slate-500 text-white'}">포획 ${esc(cInfo.label)}</span>
                 <span class="text-[11px] text-slate-500 dark:text-slate-400">권장 ${t.keepCount || 1}마리</span>
               </div>
               <div class="flex flex-wrap items-center gap-1 mt-1">
@@ -100,6 +117,7 @@
                 ${typeBadges(t.types)}
                 <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${esc(t.role || '도감용')}</span>
               </div>
+              ${cInfo.reason ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">판단: ${esc(cInfo.reason)}</p>` : ''}
             </div>
             <span class="text-[11px] text-slate-400">#${t.dex || '-'}</span>
           </div>
@@ -122,7 +140,7 @@
       const q = ($('search-input').value || '').trim().toLowerCase();
       const filtered = state.tiers.filter((t) => {
         if (state.grade !== 'ALL' && t.tier !== state.grade) return false;
-        const isLeg = Boolean(t.isLegacy || String(t.fast || '').includes('*') || String(t.charged || '').includes('*'));
+        const isLeg = Boolean(t.isLegacy || (Array.isArray(t.legacyMoves) && t.legacyMoves.length) || String(t.fast || '').includes('*') || String(t.charged || '').includes('*'));
         if (state.legacyOnly && !isLeg) return false;
         if (q) {
           const hit = (t.name || '').toLowerCase().includes(q)
@@ -141,7 +159,7 @@
         : `총 ${state.tiers.length}종 대기 중 (검색어/필터 선택)`;
       $('card-list').innerHTML = show.length
         ? show.map(renderCard).join('')
-        : `<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700">${(q || state.grade !== 'ALL' || state.legacyOnly) ? '조건에 맞는 포켓몬이 없습니다.' : '위 검색창에 포켓몬 이름(예: 메더, 가디) 또는 속성을 입력해 보세요.'}</div>`;
+        : `<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700">${(q || state.grade !== 'ALL' || state.legacyOnly) ? '조건에 맞는 포켓몬이 없습니다.' : '위 검색창에 포켓몬 이름(예: 한카리아스, 흥나숭, 메더) 또는 속성을 입력해 보세요.'}</div>`;
     }
 
     async function loadDB() {
@@ -150,7 +168,7 @@
         const data = await res.json();
         state.tiers = Array.isArray(data.tiers) ? data.tiers : [];
         state.preEvoMap = data.preEvoMap || {};
-        $('db-badge').textContent = `DB: ${data.version || 'v2'} (${state.tiers.length})`;
+        $('db-badge').textContent = `DB: ${data.version || 'v3'} (${state.tiers.length})`;
         $('updated-at').textContent = data.updatedAt ? `갱신: ${data.updatedAt.slice(0, 10)}` : '';
         render();
       } catch (e) {
