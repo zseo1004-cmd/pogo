@@ -2849,38 +2849,61 @@
       };
 
       // 초기화 & 이벤트 바인딩
-      function loadExternalPokemonDb() {
-        fetch('./pokemon_db.json', { cache: 'no-cache' })
+      function loadExternalPokemonDb(forceSync) {
+        var bust = '?t=' + Date.now();
+        fetch('./pokemon_db.json' + bust, { cache: 'no-store' })
           .then(function (res) {
             if (!res.ok) throw new Error('HTTP ' + res.status);
             return res.json();
           })
           .then(function (data) {
-            if (!data || !Array.isArray(data.tiers)) return;
+            if (!data || !Array.isArray(data.tiers) || data.tiers.length === 0) return;
+            var remoteVer = String(data.version || data.updatedAt || '');
+            var localVer = '';
+            try { localVer = String(window.localStorage.getItem('pogo_remote_db_ver_v1') || ''); } catch (e) {}
+
+            var isNewer = Boolean(forceSync) || (remoteVer && remoteVer !== localVer);
             if (data.preEvoMap && typeof data.preEvoMap === 'object') {
-              Object.keys(data.preEvoMap).forEach(function (k) {
-                if (!preEvoMap[k]) preEvoMap[k] = data.preEvoMap[k];
-              });
-            }
-            var existingMap = {};
-            state.tiers.forEach(function (t) {
-              if (t && t.name) existingMap[t.name] = true;
-            });
-            var added = 0;
-            data.tiers.forEach(function (raw) {
-              if (!raw || !raw.name) return;
-              if (!existingMap[raw.name]) {
-                state.tiers.push(normalizeTier(raw));
-                existingMap[raw.name] = true;
-                added++;
+              if (isNewer) {
+                preEvoMap = Object.assign({}, data.preEvoMap);
+              } else {
+                Object.keys(data.preEvoMap).forEach(function (k) {
+                  if (!preEvoMap[k]) preEvoMap[k] = data.preEvoMap[k];
+                });
               }
-            });
-            if (added > 0) {
+            }
+
+            var prevCount = state.tiers.length;
+            if (isNewer) {
+              // 박스(boxes)와 계정(accounts)은 그대로 유지하고 DB(tiers/preEvoMap)만 최신본으로 교체
+              state.tiers = data.tiers.filter(function (r) { return r && r.name; }).map(normalizeTier);
+              try {
+                window.localStorage.setItem('pogo_remote_db_ver_v1', remoteVer);
+                if (typeof saveTiers === 'function') saveTiers(data.updatedAt || remoteVer);
+              } catch (e) {}
+              if (typeof renderAll === 'function') renderAll();
               if (typeof renderTierTable === 'function') renderTierTable();
               if (typeof renderCatchList === 'function') renderCatchList();
               if (typeof renderBox === 'function') renderBox();
               if (typeof showToast === 'function') {
-                showToast('외부 도감 DB 연동 완료 (+' + added + '종, 총 ' + state.tiers.length + '종)', '📚');
+                showToast('최신 도감 DB 동기화 완료 (' + (remoteVer || '최신') + ' · ' + state.tiers.length + '종)', '🔄');
+              }
+            } else {
+              var existingMap = {};
+              state.tiers.forEach(function (t) { if (t && t.name) existingMap[t.name] = true; });
+              var added = 0;
+              data.tiers.forEach(function (raw) {
+                if (!raw || !raw.name) return;
+                if (!existingMap[raw.name]) {
+                  state.tiers.push(normalizeTier(raw));
+                  existingMap[raw.name] = true;
+                  added++;
+                }
+              });
+              if (added > 0 && prevCount > 0) {
+                if (typeof renderTierTable === 'function') renderTierTable();
+                if (typeof renderCatchList === 'function') renderCatchList();
+                if (typeof renderBox === 'function') renderBox();
               }
             }
           })
