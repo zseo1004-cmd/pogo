@@ -125,7 +125,7 @@
               <div class="flex flex-wrap items-center gap-1 mt-1">
                 ${formBadge(t.name || '', t.formLabel)}
                 ${typeBadges(t.types)}
-                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200">레이드 ${esc(t.raidTier || 'C')}</span>
+                ${(t.role || '').includes('체육관') ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-teal-600 text-white">${esc(t.role)}</span>` : ''} <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200">레이드 ${esc(t.raidTier || 'C')}</span>
                 <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200">PvP ${esc(t.pvpTier || 'C')}</span>
                 ${t.shadowUseful ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-600 text-white">${esc(t.shadowLabel || '그림자 추천')}</span>` : ''}
                 ${(t.stardust && t.stardust > 0) ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-400 text-amber-950">모래 +${t.stardust}</span>` : ''}
@@ -167,7 +167,7 @@
             || (t.pvpLeagues || []).some((lg) => lg.toLowerCase().includes(q))
             || (t.evoBefore || []).some((p) => (p || '').toLowerCase().includes(q))
             || (t.evoAfter || []).some((c) => (c || '').toLowerCase().includes(q))
-            || (t.evoFamily || []).some((f) => (f || '').toLowerCase().includes(q));
+            || (t.role || '').toLowerCase().includes(q) || (t.evoFamily || []).some((f) => (f || '').toLowerCase().includes(q));
           if (!hit) return false;
         }
         return true;

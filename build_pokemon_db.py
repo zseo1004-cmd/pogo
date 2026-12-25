@@ -251,6 +251,31 @@ def compute_shadow_info(en_species, raid_tier, pvp_tier, pvp_leagues):
         return True, "그림자 고려", f"{', '.join(pvp_leagues)}에서 일반/그림자 취향 선택"
     return False, "일반 권장", "그림자 우선순위 낮음"
 
+
+GYM_DEFENDER_SPECIES = {
+    "chansey", "blissey", "snorlax", "slaking", "metagross", "gardevoir",
+    "togekiss", "milotic", "lapras", "dragonite", "goodra", "drifblim",
+    "umbreon", "clefable", "wobbuffet", "toxapex", "corviknight", "dondozo",
+}
+
+EXTRA_EVO_LINKS = {
+    "톱치": ["핫삼"],
+    "톱치(가라르)": [],
+    "모래두지": ["고지"],
+    "모래두지(알로라)": ["고지(알로라)"],
+    "딥상어동": ["한바이트", "한카리아스"],
+    "한바이트": ["한카리아스"],
+}
+
+def apply_gym_role_and_raid_fix(en_species, ko_name, raid_tier, pvp_tier, pvp_score):
+    k = norm_key(en_species)
+    if k in GYM_DEFENDER_SPECIES or any(n in ko_name for n in ("해피너스", "럭키", "잠만보", "게을로")):
+        # 체육관 방어 특화 종은 레이드 딜러가 아니므로 레이드 등급을 낮추고 체육관용 역할 부여
+        fixed_raid = "C" if k in ("chansey", "blissey", "slaking", "wobbuffet") else min(raid_tier, "B", key=lambda x: {"S":4,"A":3,"B":2,"C":1}.get(x,0))
+        role = "체육관용" if pvp_tier not in ("S", "A") else "체육관/PvP"
+        return fixed_raid, role, True
+    return raid_tier, None, False
+
 def catch_recommendation(raid_tier, pvp_tier, pve_score, pvp_score):
     # 레이드와 PvP를 분리해 과대평가(예: PvP 틈새픽이 종합 필수로 뜨는 현상) 방지
     if raid_tier == "S":
@@ -715,11 +740,18 @@ def main():
             if child not in cur:
                 cur.append(child)
 
+    for parent, children in EXTRA_EVO_LINKS.items():
+        if not children:
+            continue
+        cur = pre_evo.setdefault(parent, [])
+        for ch in children:
+            if ch not in cur:
+                cur.append(ch)
+    comp_map, descendants_map = build_full_chain_map(pre_evo)
     gm_poke_moves, gm_moves_meta = load_gamemaster()
     pvp_map = load_pvp_rankings()
 
     max_pve = max((v["pve_power"] for v in poke_entries), default=1.0)
-    comp_map, descendants_map = build_full_chain_map(pre_evo)
     # First pass: compute base scores & pvpLeagues
     raw_items = []
     tiers = []
@@ -758,10 +790,13 @@ def main():
         if ov.get("raidTier"):
             raid_tier = ov["raidTier"]
 
+        raid_tier, gym_role, is_gym = apply_gym_role_and_raid_fix(info["en_species"], ko_name, raid_tier, pvp_tier, pvp_score)
+        if is_gym:
+            pve_score = min(pve_score, 35.0)
         tier = raid_tier if pve_score >= pvp_score else pvp_tier
-        role = "레이드/PvP" if (raid_tier in ("S", "A") and pvp_tier in ("S", "A")) else (
+        role = gym_role or ("레이드/PvP" if (raid_tier in ("S", "A") and pvp_tier in ("S", "A")) else (
             "레이드" if pve_score >= pvp_score else ("PvP" if pvp_score > 0 else "도감용")
-        )
+        ))
         keep_count = 6 if tier == "S" else (3 if tier == "A" else (2 if tier == "B" else 1))
         catch_label, catch_reason = catch_recommendation(raid_tier, pvp_tier, pve_score, pvp_score)
         shadow_useful, shadow_label, shadow_note = compute_shadow_info(info["en_species"], raid_tier, pvp_tier, compute_pvp_leagues(pvp_entry))
@@ -808,7 +843,19 @@ def main():
     catch_rank = {"필수": 4, "추천": 3, "상황별": 2, "패스": 1}
     by_name = {it["name"]: it for it in raw_items}
     for it in raw_items:
-        fam = comp_map.get(it["name"], [it["name"]])
+        fam = list(comp_map.get(it["name"], [it["name"]]))
+        base_n = re.sub(r"\([^)]+\)", "", it["name"]).strip()
+        reg_m = re.search(r"\(([^)]+)\)", it["name"])
+        reg_s = reg_m.group(1) if reg_m else ""
+        for other in raw_items:
+            on = other["name"]
+            if on in fam:
+                continue
+            o_base = re.sub(r"\([^)]+\)", "", on).strip()
+            o_reg_m = re.search(r"\(([^)]+)\)", on)
+            o_reg_s = o_reg_m.group(1) if o_reg_m else ""
+            if reg_s == o_reg_s and (on in evo_after or it["name"] in (other.get("evoAfter") or [])):
+                fam.append(on)
         best_member = it
         best_r = catch_rank.get(it["catchLabel"], 0)
         for m_name in fam:
@@ -819,7 +866,7 @@ def main():
                     best_r = r
                     best_member = m_it
         tier_rank = {"S": 4, "A": 3, "B": 2, "C": 1}
-        if best_member["name"] != it["name"] and best_r >= 3:
+        if best_member["name"] != it["name"] and best_r >= 2:
             it["rawTier"] = it["tier"]
             it["inheritedCatchLabel"] = best_member["catchLabel"]
             it["inheritedCatchFrom"] = best_member["name"]
@@ -839,7 +886,7 @@ def main():
         tiers.append(it)
 
     out = {
-        "version": "clean-v7",
+        "version": "clean-v8",
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "count": len(tiers),
         "preEvoMap": pre_evo,
@@ -847,7 +894,7 @@ def main():
     }
     DB_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     save_move_cache(move_cache)
-    print(f"[DONE] Saved clean-v7: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
+    print(f"[DONE] Saved clean-v8: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
 
 
 if __name__ == "__main__":
