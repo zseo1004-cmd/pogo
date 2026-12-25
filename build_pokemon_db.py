@@ -338,10 +338,53 @@ def is_legacy_move(move_id, moves_meta, gm_elite_set=None, en_species=""):
     return any("LEGACY" in t or "EXCLUSIVE" in t or "ELITE" in t for t in tags)
 
 
+
+# PvPoke gamemaster에 리전폼/특수폼 키가 다르거나 누락될 때 쓰는 안전 폴백 기술 맵 (영문 moveId 기준)
+FORM_MOVE_FALLBACKS = {
+    "darmanitangalar": {
+        "fast": "ICE_FANG",
+        "charged": "AVALANCHE",
+        "alt": "ICE_PUNCH",
+        "fb_fast": "TACKLE",
+        "fb_charged": "ICE_PUNCH",
+    },
+    "darmanitangalarzen": {
+        "fast": "ICE_FANG",
+        "charged": "OVERHEAT",
+        "alt": "ICE_PUNCH",
+        "fb_fast": "TACKLE",
+        "fb_charged": "ICE_PUNCH",
+    },
+    "darumakagalar": {
+        "fast": "ICE_FANG",
+        "charged": "ICE_PUNCH",
+        "alt": "ROCK_SLIDE",
+        "fb_fast": "TACKLE",
+        "fb_charged": "ROCK_SLIDE",
+    },
+}
+
+def lookup_gm_entry(gm_poke_moves, slug, en_species):
+    candidates = [
+        norm_key(slug),
+        norm_key(slug.replace("-galar", "_galar").replace("-alola", "_alola").replace("-hisui", "_hisui").replace("-paldea", "_paldea")),
+        norm_key(slug.replace("-galar", "galar").replace("-alola", "alola").replace("-hisui", "hisui").replace("-paldea", "paldea")),
+        norm_key(en_species),
+    ]
+    for c in candidates:
+        if c and c in gm_poke_moves:
+            return gm_poke_moves[c]
+    return None
+
 def pick_moves(gm_entry, pvp_moveset, moves_meta, types_en, move_cache, en_species=""):
     type_set = set(t.lower() for t in (types_en or []))
-    fast_list = (gm_entry or {}).get("fastMoves") or []
-    charged_list = (gm_entry or {}).get("chargedMoves") or []
+    fast_list = list((gm_entry or {}).get("fastMoves") or [])
+    charged_list = list((gm_entry or {}).get("chargedMoves") or [])
+    fb_map = FORM_MOVE_FALLBACKS.get(norm_key(en_species)) or {}
+    if not fast_list and fb_map.get("fast"):
+        fast_list = [fb_map["fast"]]
+    if not charged_list and fb_map.get("charged"):
+        charged_list = [m for m in (fb_map.get("charged"), fb_map.get("alt"), fb_map.get("fb_charged")) if m]
     elite_set = set(str(x).upper() for x in ((gm_entry or {}).get("eliteMoves") or []))
     elite_set.update(str(x).upper() for x in ((gm_entry or {}).get("legacyMoves") or []))
 
@@ -361,8 +404,8 @@ def pick_moves(gm_entry, pvp_moveset, moves_meta, types_en, move_cache, en_speci
     fast_non_leg = [m for m in fast_sorted if not is_legacy_move(m, moves_meta, elite_set, en_species)] or fast_sorted
     charged_non_leg = [m for m in charged_sorted if not is_legacy_move(m, moves_meta, elite_set, en_species)] or charged_sorted
 
-    p_fast = (pvp_moveset[0] if pvp_moveset and len(pvp_moveset) > 0 else "") or (fast_sorted[0] if fast_sorted else "")
-    p_chg = (pvp_moveset[1] if pvp_moveset and len(pvp_moveset) > 1 else "") or (charged_sorted[0] if charged_sorted else "")
+    p_fast = (pvp_moveset[0] if pvp_moveset and len(pvp_moveset) > 0 else "") or (fast_sorted[0] if fast_sorted else "") or fb_map.get("fast", "")
+    p_chg = (pvp_moveset[1] if pvp_moveset and len(pvp_moveset) > 1 else "") or (charged_sorted[0] if charged_sorted else "") or fb_map.get("charged", "")
     p_alt = (pvp_moveset[2] if pvp_moveset and len(pvp_moveset) > 2 else "") or (charged_sorted[1] if len(charged_sorted) > 1 else "")
 
     fb_fast = p_fast if (p_fast and not is_legacy_move(p_fast, moves_meta, elite_set, en_species)) else (fast_non_leg[0] if fast_non_leg else "")
@@ -654,7 +697,7 @@ def main():
         slug_k = norm_key(info["poke_slug"])
         en_k = norm_key(info["en_species"])
         pvp_entry = pvp_map.get(slug_k) or pvp_map.get(en_k) or {}
-        gm_entry = gm_poke_moves.get(slug_k) or gm_poke_moves.get(en_k)
+        gm_entry = lookup_gm_entry(gm_poke_moves, info["poke_slug"], info["en_species"])
 
         pvp_score = max((v.get("score", 0) for v in pvp_entry.values()), default=0.0)
         pve_score = (info["pve_power"] / max_pve) * 100.0
@@ -667,7 +710,8 @@ def main():
                 moveset = pvp_entry[lg]["moveset"]
                 break
 
-        mv = pick_moves(gm_entry, moveset, gm_moves_meta, info["types_en"], move_cache, info["en_species"])
+        slug_fb_key = norm_key(info["poke_slug"])
+        mv = pick_moves(gm_entry, moveset, gm_moves_meta, info["types_en"], move_cache, slug_fb_key if slug_fb_key in FORM_MOVE_FALLBACKS else info["en_species"])
 
         ov = overrides.get(ko_name) or overrides.get(str(dex)) or {}
         fast = ov.get("fast") or mv["fast"]
@@ -748,7 +792,7 @@ def main():
         tiers.append(it)
 
     out = {
-        "version": "clean-v5",
+        "version": "clean-v6",
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "count": len(tiers),
         "preEvoMap": pre_evo,
@@ -756,7 +800,7 @@ def main():
     }
     DB_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     save_move_cache(move_cache)
-    print(f"[DONE] Saved clean-v5: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
+    print(f"[DONE] Saved clean-v6: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
 
 
 if __name__ == "__main__":
