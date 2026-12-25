@@ -364,17 +364,49 @@ FORM_MOVE_FALLBACKS = {
     },
 }
 
-def lookup_gm_entry(gm_poke_moves, slug, en_species):
+
+TYPE_DEFAULT_FAST = {
+    "normal": "TACKLE", "fighting": "COUNTER", "flying": "AIR_SLASH", "poison": "POISON_JAB",
+    "ground": "MUD_SHOT", "rock": "ROCK_THROW", "bug": "BUG_BITE", "ghost": "SHADOW_CLAW",
+    "steel": "METAL_CLAW", "fire": "FIRE_SPIN", "water": "WATER_GUN", "grass": "RAZOR_LEAF",
+    "electric": "THUNDER_SHOCK", "psychic": "CONFUSION", "ice": "FROST_BREATH",
+    "dragon": "DRAGON_TAIL", "dark": "SNARL", "fairy": "CHARM",
+}
+
+TYPE_DEFAULT_CHARGED = {
+    "normal": "BODY_SLAM", "fighting": "DYNAMIC_PUNCH", "flying": "HURRICANE", "poison": "SLUDGE_BOMB",
+    "ground": "EARTHQUAKE", "rock": "ROCK_SLIDE", "bug": "X_SCISSOR", "ghost": "SHADOW_BALL",
+    "steel": "FLASH_CANNON", "fire": "FLAMETHROWER", "water": "HYDRO_PUMP", "grass": "LEAF_BLADE",
+    "electric": "THUNDERBOLT", "psychic": "PSYCHIC", "ice": "ICE_BEAM",
+    "dragon": "OUTRAGE", "dark": "FOUL_PLAY", "fairy": "DAZZLING_GLEAM",
+}
+
+def lookup_gm_entry_v7(gm_poke_moves, slug, en_species):
+    s = str(slug or "").lower()
+    en = str(en_species or "").lower()
     candidates = [
-        norm_key(slug),
-        norm_key(slug.replace("-galar", "_galar").replace("-alola", "_alola").replace("-hisui", "_hisui").replace("-paldea", "_paldea")),
-        norm_key(slug.replace("-galar", "galar").replace("-alola", "alola").replace("-hisui", "hisui").replace("-paldea", "paldea")),
-        norm_key(en_species),
+        norm_key(s),
+        norm_key(s.replace("-", "_")),
+        norm_key(en),
     ]
+    for reg in ("galar", "alola", "hisui", "paldea"):
+        if reg in s:
+            candidates.append(norm_key(f"{en}_{reg}"))
+            candidates.append(norm_key(f"{en}{reg}"))
     for c in candidates:
         if c and c in gm_poke_moves:
-            return gm_poke_moves[c]
-    return None
+            entry = gm_poke_moves[c]
+            if (entry.get("fastMoves") or entry.get("chargedMoves")):
+                return entry
+    # Prefix match fallback (e.g. darmanitan_galar_standard)
+    base_k = norm_key(en)
+    reg_hit = next((reg for reg in ("galar", "alola", "hisui", "paldea") if reg in s), "")
+    if base_k:
+        for k, entry in gm_poke_moves.items():
+            if k.startswith(base_k) and (not reg_hit or reg_hit in k):
+                if (entry.get("fastMoves") or entry.get("chargedMoves")):
+                    return entry
+    return gm_poke_moves.get(base_k)
 
 def pick_moves(gm_entry, pvp_moveset, moves_meta, types_en, move_cache, en_species=""):
     type_set = set(t.lower() for t in (types_en or []))
@@ -385,6 +417,12 @@ def pick_moves(gm_entry, pvp_moveset, moves_meta, types_en, move_cache, en_speci
         fast_list = [fb_map["fast"]]
     if not charged_list and fb_map.get("charged"):
         charged_list = [m for m in (fb_map.get("charged"), fb_map.get("alt"), fb_map.get("fb_charged")) if m]
+    if not fast_list:
+        t0 = (types_en or ["normal"])[0].lower()
+        fast_list = [TYPE_DEFAULT_FAST.get(t0, "TACKLE")]
+    if not charged_list:
+        t0 = (types_en or ["normal"])[0].lower()
+        charged_list = [TYPE_DEFAULT_CHARGED.get(t0, "BODY_SLAM")]
     elite_set = set(str(x).upper() for x in ((gm_entry or {}).get("eliteMoves") or []))
     elite_set.update(str(x).upper() for x in ((gm_entry or {}).get("legacyMoves") or []))
 
@@ -697,7 +735,7 @@ def main():
         slug_k = norm_key(info["poke_slug"])
         en_k = norm_key(info["en_species"])
         pvp_entry = pvp_map.get(slug_k) or pvp_map.get(en_k) or {}
-        gm_entry = lookup_gm_entry(gm_poke_moves, info["poke_slug"], info["en_species"])
+        gm_entry = lookup_gm_entry_v7(gm_poke_moves, info["poke_slug"], info["en_species"])
 
         pvp_score = max((v.get("score", 0) for v in pvp_entry.values()), default=0.0)
         pve_score = (info["pve_power"] / max_pve) * 100.0
@@ -780,19 +818,28 @@ def main():
                 if r > best_r:
                     best_r = r
                     best_member = m_it
+        tier_rank = {"S": 4, "A": 3, "B": 2, "C": 1}
         if best_member["name"] != it["name"] and best_r >= 3:
+            it["rawTier"] = it["tier"]
             it["inheritedCatchLabel"] = best_member["catchLabel"]
             it["inheritedCatchFrom"] = best_member["name"]
             it["catchLabel"] = best_member["catchLabel"]
             it["catchReason"] = f"최종진화 {best_member['name']} 기준 {best_member['catchLabel']} (진화용 확보)"
+            if tier_rank.get(best_member.get("tier", "C"), 0) > tier_rank.get(it.get("tier", "C"), 0):
+                it["tier"] = best_member["tier"]
+            if tier_rank.get(best_member.get("raidTier", "C"), 0) > tier_rank.get(it.get("raidTier", "C"), 0):
+                it["raidTier"] = best_member["raidTier"]
+            if tier_rank.get(best_member.get("pvpTier", "C"), 0) > tier_rank.get(it.get("pvpTier", "C"), 0):
+                it["pvpTier"] = best_member["pvpTier"]
         else:
+            it["rawTier"] = it["tier"]
             it["inheritedCatchLabel"] = None
             it["inheritedCatchFrom"] = None
         it["evoFamily"] = [m for m in fam if m != it["name"]]
         tiers.append(it)
 
     out = {
-        "version": "clean-v6",
+        "version": "clean-v7",
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "count": len(tiers),
         "preEvoMap": pre_evo,
@@ -800,7 +847,7 @@ def main():
     }
     DB_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     save_move_cache(move_cache)
-    print(f"[DONE] Saved clean-v6: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
+    print(f"[DONE] Saved clean-v7: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
 
 
 if __name__ == "__main__":
