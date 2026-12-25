@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>포켓몬 GO 박스 정리기 (Clean v3)</title>
+  <title>포켓몬 GO 박스 정리기 (Clean v5)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -27,6 +27,8 @@
         <button data-grade="B" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">B(상황별)</button>
         <button data-grade="C" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">C(패스)</button>
         <button id="legacy-only-btn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-900">★레거시만</button>
+        <button id="shadow-only-btn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300 border border-purple-200 dark:border-purple-900">그림자 추천</button>
+        <button id="dust-only-btn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-900">모래 보너스</button>
       </div>
       <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
         <span id="result-count">검색어를 입력하세요</span>
@@ -38,7 +40,7 @@
   </div>
 
   <script>
-    const state = { tiers: [], preEvoMap: {}, grade: 'ALL', legacyOnly: false };
+    const state = { tiers: [], preEvoMap: {}, grade: 'ALL', legacyOnly: false, shadowOnly: false, dustOnly: false };
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -123,9 +125,13 @@
               <div class="flex flex-wrap items-center gap-1 mt-1">
                 ${formBadge(t.name || '', t.formLabel)}
                 ${typeBadges(t.types)}
-                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${esc(t.role || '도감용')}</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200">레이드 ${esc(t.raidTier || 'C')}</span>
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200">PvP ${esc(t.pvpTier || 'C')}</span>
+                ${t.shadowUseful ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-600 text-white">${esc(t.shadowLabel || '그림자 추천')}</span>` : ''}
+                ${(t.stardust && t.stardust > 0) ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-400 text-amber-950">모래 +${t.stardust}</span>` : ''}
               </div>
               ${cInfo.reason ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">판단: ${esc(cInfo.reason)}</p>` : ''}
+              ${t.shadowNote ? `<p class="text-[11px] text-purple-700 dark:text-purple-300 mt-0.5">그림자: ${esc(t.shadowNote)}</p>` : ''}
             </div>
             <span class="text-[11px] text-slate-400">#${t.dex || '-'}</span>
           </div>
@@ -151,6 +157,8 @@
         if (state.grade !== 'ALL' && t.tier !== state.grade) return false;
         const isLeg = Boolean(t.isLegacy || (Array.isArray(t.legacyMoves) && t.legacyMoves.length) || String(t.fast || '').includes('*') || String(t.charged || '').includes('*'));
         if (state.legacyOnly && !isLeg) return false;
+        if (state.shadowOnly && !t.shadowUseful) return false;
+        if (state.dustOnly && !(t.stardust && t.stardust > 0)) return false;
         if (q) {
           const hit = (t.name || '').toLowerCase().includes(q)
             || (t.types || []).some((tp) => tp.toLowerCase().includes(q))
@@ -164,8 +172,8 @@
         }
         return true;
       });
-      const show = q || state.grade !== 'ALL' || state.legacyOnly ? filtered.slice(0, 120) : [];
-      $('result-count').textContent = (q || state.grade !== 'ALL' || state.legacyOnly)
+      const show = q || state.grade !== 'ALL' || state.legacyOnly || state.shadowOnly || state.dustOnly ? filtered.slice(0, 120) : [];
+      $('result-count').textContent = (q || state.grade !== 'ALL' || state.legacyOnly || state.shadowOnly || state.dustOnly)
         ? `검색 결과 ${filtered.length}종`
         : `총 ${state.tiers.length}종 대기 중 (검색어/필터 선택)`;
       $('card-list').innerHTML = show.length
@@ -198,6 +206,18 @@
         });
         render();
       });
+    });
+    $('shadow-only-btn').addEventListener('click', () => {
+      state.shadowOnly = !state.shadowOnly;
+      $('shadow-only-btn').classList.toggle('ring-2', state.shadowOnly);
+      $('shadow-only-btn').classList.toggle('ring-purple-500', state.shadowOnly);
+      render();
+    });
+    $('dust-only-btn').addEventListener('click', () => {
+      state.dustOnly = !state.dustOnly;
+      $('dust-only-btn').classList.toggle('ring-2', state.dustOnly);
+      $('dust-only-btn').classList.toggle('ring-amber-500', state.dustOnly);
+      render();
     });
     $('legacy-only-btn').addEventListener('click', () => {
       state.legacyOnly = !state.legacyOnly;

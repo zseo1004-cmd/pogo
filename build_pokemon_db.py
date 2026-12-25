@@ -189,13 +189,84 @@ def form_label_from_name(name):
     return "원종"
 
 
-def catch_recommendation(tier, role, pve_score, pvp_score):
-    if tier == "S":
-        return "필수", "레이드·PvP 최상위 성능 (파밍·고개체 확보 필수)"
-    if tier == "A":
-        return "추천", "실전 활용도 높음 (메인/서브 전력 추천)"
-    if tier == "B":
-        return "상황별", "리그·특수 컵·타입 공백 시 활용 가능"
+
+# 포획 시 별의모래 보너스 포켓몬 (한글 종명 기준, 기본 100 초과분)
+STARDUST_BONUS_KO = {
+    # 2100 모래
+    "다부니": 2100,
+    # 1000 모래
+    "나옹(알로라)": 1000, "별가사리": 1000, "아쿠스타": 1000, "진주몽": 1000,
+    "깜까미": 1000, "셀러": 1000, "파르셀": 1000,
+    # 750 모래
+    "깜놀버슬": 750, "뽀록나": 750, "깨봉이": 750, "더스트나": 750,
+    # 500 모래
+    "파라스": 500, "파라섹트": 500, "나옹": 500, "나옹(가라르)": 500, "페르시온": 500, "페르시온(알로라)": 500,
+    "딜리버드": 500, "버섯꼬": 500, "버섯모": 500, "세꿀버리": 500, "비퀸": 500,
+    "페라페": 500, "치릴리": 500, "드레디어": 500, "자마젠타": 500,
+    "포챠나": 500, "그라에나": 500, "알로라 나옹": 500,
+}
+
+# 그림자(Shadow) 활용도가 특히 높은 대표 포켓몬 (PvE 딜러 / PvP 핵심)
+SHADOW_HIGH_VALUE = {
+    "mewtwo": "레이드 0티어(그림자 우선 육성)",
+    "garchomp": "레이드·마스터 최상위(그림자 매우 추천)",
+    "metagross": "강철 레이드 최상위(그림자 매우 추천)",
+    "rhyperior": "바위 레이드 최상위(그림자 매우 추천)",
+    "tyranitar": "악/바위 레이드 최상위(그림자 추천)",
+    "dragonite": "드래곤 레이드·PvP 상위(그림자 추천)",
+    "salamence": "드래곤 레이드 최상위(그림자 추천)",
+    "mamoswine": "얼음/땅 레이드 최상위(그림자 필수급)",
+    "chandelure": "고스트/불꽃 레이드 상위(그림자 추천)",
+    "conkeldurr": "격투 레이드 최상위(그림자 추천)",
+    "machamp": "격투 레이드 상위(그림자 추천)",
+    "swampert": "물 레이드·PvP 상위(그림자 추천)",
+    "charizard": "불꽃 레이드·PvP 상위(그림자 추천)",
+    "venusaur": "풀 레이드·PvP 상위(그림자 추천)",
+    "raikou": "전기 레이드 최상위(그림자 추천)",
+    "zapdos": "전기 레이드 상위(그림자 추천)",
+    "moltres": "불꽃/비행 레이드 상위(그림자 추천)",
+    "entei": "불꽃 레이드 상위(그림자 추천)",
+    "groudon": "땅 레이드 최상위(그림자 추천)",
+    "kyogre": "물 레이드 최상위(그림자 추천)",
+    "dialga": "드래곤/강철 상위(그림자 추천)",
+    "palkia": "드래곤/물 상위(그림자 추천)",
+    "excadrill": "땅/강철 레이드 최상위(그림자 추천)",
+    "darmanitan": "불꽃 레이드 최상위(그림자 추천)",
+    "electivire": "전기 레이드 상위(그림자 추천)",
+    "magnezone": "전기 레이드 상위(그림자 추천)",
+    "weavile": "얼음/악 레이드 상위(그림자 추천)",
+    "gardevoir": "페어리 레이드 최상위(그림자 추천)",
+    "ninetales": "PvP 슈퍼/하이퍼리그 활용(그림자 고려)",
+}
+
+def compute_shadow_info(en_species, raid_tier, pvp_tier, pvp_leagues):
+    k = norm_key(en_species)
+    if k in SHADOW_HIGH_VALUE:
+        return True, "그림자 추천", SHADOW_HIGH_VALUE[k]
+    if raid_tier == "S":
+        return True, "그림자 최우선", "레이드 딜량 +20% 상승 (정화 비추천)"
+    if raid_tier == "A":
+        return True, "그림자 추천", "레이드 딜러로 정화보다 유리"
+    if pvp_tier in ("S", "A") and pvp_leagues:
+        return True, "그림자 고려", f"{', '.join(pvp_leagues)}에서 일반/그림자 취향 선택"
+    return False, "일반 권장", "그림자 우선순위 낮음"
+
+def catch_recommendation(raid_tier, pvp_tier, pve_score, pvp_score):
+    # 레이드와 PvP를 분리해 과대평가(예: PvP 틈새픽이 종합 필수로 뜨는 현상) 방지
+    if raid_tier == "S":
+        if pvp_tier in ("S", "A"):
+            return "필수", "레이드·PvP 동시 최상위 (고개체·파밍 필수)"
+        return "필수", "레이드 최상위 딜러 (파밍 필수)"
+    if raid_tier == "A" and pvp_tier == "S":
+        return "필수", "레이드 상위 + PvP 최상위 겸용"
+    if raid_tier == "A":
+        return "추천", "레이드 주력/서브 전력으로 추천"
+    if pvp_tier == "S":
+        return "추천", "PvP 최상위권 (PvP 유저 추천 / 레이드는 대체)"
+    if pvp_tier == "A":
+        return "상황별", "PvP 상위권 (리그용 개체 확보 고려)"
+    if raid_tier == "B" or pvp_tier == "B":
+        return "상황별", "특수 컵·타입 공백 시 활용 가능"
     return "패스", "도감 등록 또는 사탕/별의모래 수급용"
 
 
@@ -610,7 +681,9 @@ def main():
             "레이드" if pve_score >= pvp_score else ("PvP" if pvp_score > 0 else "도감용")
         )
         keep_count = 6 if tier == "S" else (3 if tier == "A" else (2 if tier == "B" else 1))
-        catch_label, catch_reason = catch_recommendation(tier, role, pve_score, pvp_score)
+        catch_label, catch_reason = catch_recommendation(raid_tier, pvp_tier, pve_score, pvp_score)
+        shadow_useful, shadow_label, shadow_note = compute_shadow_info(info["en_species"], raid_tier, pvp_tier, compute_pvp_leagues(pvp_entry))
+        stardust_val = STARDUST_BONUS_KO.get(ko_name, 0)
 
         # evoBefore / evoAfter 계산
         evo_before = [p for p, children in pre_evo.items() if ko_name in children]
@@ -627,7 +700,10 @@ def main():
             "keepCount": keep_count,
             "catchLabel": catch_label,
             "catchReason": catch_reason,
-            "stardust": 0,
+            "stardust": stardust_val,
+            "shadowUseful": shadow_useful,
+            "shadowLabel": shadow_label,
+            "shadowNote": shadow_note,
             "fast": fast or "-",
             "charged": charged or "-",
             "altCharged": alt_charged or "-",
@@ -672,7 +748,7 @@ def main():
         tiers.append(it)
 
     out = {
-        "version": "clean-v4",
+        "version": "clean-v5",
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "count": len(tiers),
         "preEvoMap": pre_evo,
@@ -680,7 +756,7 @@ def main():
     }
     DB_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     save_move_cache(move_cache)
-    print(f"[DONE] Saved clean-v4: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
+    print(f"[DONE] Saved clean-v5: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
 
 
 if __name__ == "__main__":
