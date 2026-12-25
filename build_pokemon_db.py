@@ -315,14 +315,43 @@ def pick_moves(gm_entry, pvp_moveset, moves_meta, types_en, move_cache, en_speci
         k = ko_map.get(mid, mid)
         return f"{k}*" if is_legacy_move(mid, moves_meta, elite_set, en_species) else k
 
+    sp_key = norm_key(en_species)
+    prio_leg_id = LEGACY_PRIORITY_SPECIES.get(sp_key)
+    final_fast = p_fast
+    final_chg = p_chg
+    final_alt = p_alt
+    legacy_is_best = False
+
+    if prio_leg_id:
+        # Check if prio_leg_id is in charged_list or all_leg_ids
+        if prio_leg_id in charged_list or prio_leg_id in all_leg_ids:
+            if final_chg != prio_leg_id:
+                if final_chg and final_chg != "-":
+                    final_alt = final_chg
+                final_chg = prio_leg_id
+            legacy_is_best = True
+    elif p_chg and is_legacy_move(p_chg, moves_meta, elite_set, en_species):
+        # If PvPoke already picked a legacy charged move as primary, mark legacy_is_best
+        legacy_is_best = True
+
+    # Ensure fallbackCharged is non-legacy if possible
+    fb_chg_final = fb_chg
+    if not fb_chg_final or is_legacy_move(fb_chg_final, moves_meta, elite_set, en_species):
+        fb_chg_final = charged_non_leg[0] if charged_non_leg else final_alt
+
+    ids2 = [x for x in (final_fast, final_chg, final_alt, fb_fast, fb_chg_final) if x]
+    if ids2:
+        ko_map.update(translate_moves_ko(ids2, move_cache))
+
     return {
-        "fast": fmt(p_fast),
-        "charged": fmt(p_chg),
-        "altCharged": fmt(p_alt),
+        "fast": fmt(final_fast),
+        "charged": fmt(final_chg),
+        "altCharged": fmt(final_alt),
         "fallbackFast": ko_map.get(fb_fast, "-") if fb_fast else "-",
-        "fallbackCharged": ko_map.get(fb_chg, "-") if fb_chg else "-",
+        "fallbackCharged": ko_map.get(fb_chg_final, "-") if fb_chg_final else "-",
         "isLegacy": len(all_leg_ids) > 0,
-        "legacyMoves": legacy_ko,
+        "legacyIsBest": legacy_is_best,
+        "legacyMoves": [ko_map.get(m, m) for m in all_leg_ids],
     }
 
 
@@ -392,6 +421,110 @@ def load_pvp_rankings():
     return pvp_map
 
 
+
+LEGACY_PRIORITY_SPECIES = {
+    "garchomp": "EARTH_POWER",
+    "metagross": "METEOR_MASH",
+    "rhyperior": "ROCK_WRECKER",
+    "tyranitar": "SMACK_DOWN",
+    "swampert": "HYDRO_CANNON",
+    "sceptile": "FRENZY_PLANT",
+    "blaziken": "BLAST_BURN",
+    "charizard": "BLAST_BURN",
+    "venusaur": "FRENZY_PLANT",
+    "blastoise": "HYDRO_CANNON",
+    "hydreigon": "BRUTAL_SWING",
+    "chandelure": "POLTERGEIST",
+    "conkeldurr": "BRUTAL_SWING",
+    "ursaluna": "HIGH_HORSEPOWER",
+    "greninja": "HYDRO_CANNON",
+    "mewtwo": "PSYSTRIKE",
+    "groudon": "PRECIPICE_BLADES",
+    "kyogre": "ORIGIN_PULSE",
+    "rayquaza": "DRAGON_ASCENT",
+    "giratina": "SHADOW_FORCE",
+    "dialga": "ROAR_OF_TIME",
+    "palkia": "SPACIAL_REND",
+    "reshiram": "FUSION_FLARE",
+    "zekrom": "FUSION_BOLT",
+    "kyurem": "GLACIATE",
+}
+
+def compute_pvp_leagues(pvp_entry):
+    leagues = []
+    if not isinstance(pvp_entry, dict):
+        return leagues
+    mapping = [
+        ("great", "슈퍼리그"),
+        ("ultra", "하이퍼리그"),
+        ("master", "마스터리그"),
+    ]
+    for key, label in mapping:
+        info = pvp_entry.get(key)
+        if info and float(info.get("score", 0) or 0) >= 55.0:
+            leagues.append(label)
+    if not leagues:
+        # Fallback: include top-scoring league if present with decent score
+        for key, label in mapping:
+            info = pvp_entry.get(key)
+            if info and float(info.get("score", 0) or 0) >= 40.0:
+                leagues.append(label)
+    return leagues
+
+def build_full_chain_map(pre_evo):
+    # pre_evo: parent -> [children]
+    memo = {}
+    visiting = set()
+
+    def dfs(node):
+        if node in memo:
+            return memo[node]
+        if node in visiting:
+            return [node]
+        visiting.add(node)
+        chain = [node]
+        for ch in pre_evo.get(node, []) or []:
+            for sub in dfs(ch):
+                if sub not in chain:
+                    chain.append(sub)
+        visiting.remove(node)
+        memo[node] = chain
+        return chain
+
+    all_nodes = set(pre_evo.keys())
+    for chs in pre_evo.values():
+        for ch in (chs or []):
+            all_nodes.add(ch)
+
+    # Build undirected connected components for full family search
+    adj = {n: set() for n in all_nodes}
+    for p, chs in pre_evo.items():
+        for c in (chs or []):
+            adj.setdefault(p, set()).add(c)
+            adj.setdefault(c, set()).add(p)
+
+    comp_map = {}
+    for n in all_nodes:
+        if n in comp_map:
+            continue
+        stack = [n]
+        comp = []
+        seen = set()
+        while stack:
+            cur = stack.pop()
+            if cur in seen:
+                continue
+            seen.add(cur)
+            comp.append(cur)
+            for nxt in adj.get(cur, ()):
+                if nxt not in seen:
+                    stack.append(nxt)
+        for member in comp:
+            comp_map[member] = comp
+
+    descendants_map = {n: dfs(n) for n in all_nodes}
+    return comp_map, descendants_map
+
 def main():
     overrides = {}
     if OVERRIDES_PATH.exists():
@@ -434,6 +567,9 @@ def main():
     pvp_map = load_pvp_rankings()
 
     max_pve = max((v["pve_power"] for v in poke_entries), default=1.0)
+    comp_map, descendants_map = build_full_chain_map(pre_evo)
+    # First pass: compute base scores & pvpLeagues
+    raw_items = []
     tiers = []
     seen = set()
 
@@ -480,7 +616,8 @@ def main():
         evo_before = [p for p, children in pre_evo.items() if ko_name in children]
         evo_after = list(pre_evo.get(ko_name, []))
 
-        tiers.append({
+        pvp_leagues = compute_pvp_leagues(pvp_entry)
+        raw_items.append({
             "dex": dex,
             "name": ko_name,
             "formLabel": form_label_from_name(ko_name),
@@ -497,19 +634,45 @@ def main():
             "fallbackFast": mv["fallbackFast"],
             "fallbackCharged": mv["fallbackCharged"],
             "isLegacy": mv["isLegacy"],
+            "legacyIsBest": mv.get("legacyIsBest", False),
             "legacyMoves": mv["legacyMoves"],
             "types": info["types_ko"],
             "goReleased": True,
             "raidTier": raid_tier,
             "pvpTier": pvp_tier,
+            "pvpLeagues": pvp_leagues,
             "pveScore": round(pve_score, 1),
             "pvpScore": round(pvp_score, 1),
             "evoBefore": evo_before,
             "evoAfter": evo_after,
         })
 
+    catch_rank = {"필수": 4, "추천": 3, "상황별": 2, "패스": 1}
+    by_name = {it["name"]: it for it in raw_items}
+    for it in raw_items:
+        fam = comp_map.get(it["name"], [it["name"]])
+        best_member = it
+        best_r = catch_rank.get(it["catchLabel"], 0)
+        for m_name in fam:
+            m_it = by_name.get(m_name)
+            if m_it:
+                r = catch_rank.get(m_it["catchLabel"], 0)
+                if r > best_r:
+                    best_r = r
+                    best_member = m_it
+        if best_member["name"] != it["name"] and best_r >= 3:
+            it["inheritedCatchLabel"] = best_member["catchLabel"]
+            it["inheritedCatchFrom"] = best_member["name"]
+            it["catchLabel"] = best_member["catchLabel"]
+            it["catchReason"] = f"최종진화 {best_member['name']} 기준 {best_member['catchLabel']} (진화용 확보)"
+        else:
+            it["inheritedCatchLabel"] = None
+            it["inheritedCatchFrom"] = None
+        it["evoFamily"] = [m for m in fam if m != it["name"]]
+        tiers.append(it)
+
     out = {
-        "version": "clean-v3",
+        "version": "clean-v4",
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "count": len(tiers),
         "preEvoMap": pre_evo,
@@ -517,7 +680,7 @@ def main():
     }
     DB_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     save_move_cache(move_cache)
-    print(f"[DONE] Saved clean-v3: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
+    print(f"[DONE] Saved clean-v4: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
 
 
 if __name__ == "__main__":

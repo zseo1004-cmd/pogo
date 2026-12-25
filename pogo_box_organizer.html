@@ -96,10 +96,18 @@
       const evoAfterHtml = (Array.isArray(t.evoAfter) && t.evoAfter.length)
         ? `<div class="text-[11px] text-slate-500 dark:text-slate-400">진화 후: ${t.evoAfter.map(c => `<button onclick="triggerSearch('${esc(c)}')" class="font-bold underline text-indigo-600 dark:text-indigo-400">${esc(c)}</button>`).join(', ')}</div>`
         : '';
+      const pvpLeagues = Array.isArray(t.pvpLeagues) && t.pvpLeagues.length ? t.pvpLeagues : [];
+      const pvpLeagueHtml = pvpLeagues.length
+        ? `<div class="flex flex-wrap items-center gap-1 text-[10px]"><span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200 font-bold">PvP 적합</span>${pvpLeagues.map(lg => `<span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-semibold">${esc(lg)}</span>`).join(' ')}</div>`
+        : '';
+      const inhBadge = t.inheritedCatchFrom
+        ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">진화용(←${esc(t.inheritedCatchFrom)})</span>`
+        : '';
+      const legNoteText = t.legacyIsBest ? '최우선 추천(레거시)' : '차선책 추천(일반)';
       const legBox = hasLegacy ? `
         <div class="mt-1.5 p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-[11px] space-y-0.5">
-          <div><span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold mr-1">★레거시 기술</span><span class="font-semibold text-rose-700 dark:text-rose-300">${esc((t.legacyMoves || []).join(', ') || '레거시 보유')}</span></div>
-          <div class="text-slate-700 dark:text-slate-300">차선책 추천: <b>${esc(t.fallbackFast || '-')}</b> / <b>${esc(t.fallbackCharged || '-')}</b></div>
+          <div><span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold mr-1">★레거시 기술</span><span class="font-semibold text-rose-700 dark:text-rose-300">${esc((t.legacyMoves || []).join(', ') || '레거시 보유')}</span> <span class="text-[10px] text-slate-500">(${legNoteText})</span></div>
+          <div class="text-slate-700 dark:text-slate-300">비레거시 대안: <b>${esc(t.fallbackFast || '-')}</b> / <b>${esc(t.fallbackCharged || '-')}</b></div>
         </div>` : '';
 
       return `
@@ -110,7 +118,7 @@
                 <span class="font-bold text-sm text-slate-900 dark:text-slate-100">${esc(t.name)}</span>
                 <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900">${esc(t.tier || 'C')}</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${CATCH_STYLE[cInfo.label] || 'bg-slate-500 text-white'}">포획 ${esc(cInfo.label)}</span>
-                <span class="text-[11px] text-slate-500 dark:text-slate-400">권장 ${t.keepCount || 1}마리</span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">권장 ${t.keepCount || 1}마리</span> ${inhBadge}
               </div>
               <div class="flex flex-wrap items-center gap-1 mt-1">
                 ${formBadge(t.name || '', t.formLabel)}
@@ -131,6 +139,7 @@
               <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300 text-[10px] font-bold">스페셜 기술</span>
               <span class="font-semibold">${esc(t.charged || '-')}</span>
             </div>
+            ${pvpLeagueHtml}
             ${legBox}
           </div>
         </article>`;
@@ -147,8 +156,10 @@
             || (t.types || []).some((tp) => tp.toLowerCase().includes(q))
             || (t.fast || '').toLowerCase().includes(q)
             || (t.charged || '').toLowerCase().includes(q)
+            || (t.pvpLeagues || []).some((lg) => lg.toLowerCase().includes(q))
             || (t.evoBefore || []).some((p) => (p || '').toLowerCase().includes(q))
-            || (t.evoAfter || []).some((c) => (c || '').toLowerCase().includes(q));
+            || (t.evoAfter || []).some((c) => (c || '').toLowerCase().includes(q))
+            || (t.evoFamily || []).some((f) => (f || '').toLowerCase().includes(q));
           if (!hit) return false;
         }
         return true;
