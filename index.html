@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>포켓몬 GO 박스 정리기 (Auto v12)</title>
+  <title>포켓몬 GO 박스 정리기 (Auto v13)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -69,10 +69,16 @@
           <h2 class="text-sm font-extrabold">보관 중인 포켓몬 추가 (<span id="bag-account-label">본계정</span>)</h2>
           <span class="text-[11px] text-slate-500 dark:text-slate-400">IV 0~15</span>
         </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">포켓몬 이름 *</label>
-          <input id="bag-name" list="pokemon-datalist" type="text" required placeholder="예: 한카리아스, 해피너스, 게을킹" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
-          <datalist id="pokemon-datalist"></datalist>
+        <div class="space-y-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">포켓몬 이름 *</label>
+            <input id="bag-name" list="pokemon-datalist" type="text" required placeholder="예: 모래두지, 가디, 한카리아스" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+            <datalist id="pokemon-datalist"></datalist>
+          </div>
+          <div id="bag-form-wrap" class="hidden">
+            <label class="block text-[11px] font-bold text-amber-700 dark:text-amber-300 mb-1">지역 / 폼 선택 (동일 이름 여러 지역 존재)</label>
+            <select id="bag-form-select" class="w-full px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-sm font-bold outline-none focus:ring-2 focus:ring-amber-500"></select>
+          </div>
         </div>
         <div class="grid grid-cols-4 gap-2">
           <div>
@@ -114,7 +120,8 @@
         </div>
         <div class="flex gap-2">
           <input id="bag-memo" type="text" placeholder="메모 (선택: 예) 교환용, 체육관수비)" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs outline-none focus:ring-2 focus:ring-indigo-500" />
-          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">가방에 추가</button>
+          <button type="button" id="bag-cancel-edit" class="hidden px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold shrink-0">취소</button>
+          <button type="submit" id="bag-submit-btn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">가방에 추가</button>
         </div>
       </form>
 
@@ -240,6 +247,7 @@
       accounts: { '본계정': [] },
       activeAccount: '본계정',
       bagMode: 'HIDDEN', // HIDDEN | ALL | TRANSFER | OVER
+      editingId: null,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -523,8 +531,74 @@
       return score;
     }
 
+    function baseSpeciesName(name) {
+      return String(name || '').replace(/\([^)]+\)/g, '').trim();
+    }
+
+    function updateBagFormOptions(preferredFullName) {
+      const raw = ($('bag-name').value || '').trim();
+      const wrap = $('bag-form-wrap');
+      const sel = $('bag-form-select');
+      if (!raw) {
+        wrap.classList.add('hidden');
+        sel.innerHTML = '';
+        return;
+      }
+      const base = baseSpeciesName(raw);
+      const matches = state.tiers.filter((t) => baseSpeciesName(t.name) === base);
+      if (matches.length > 1) {
+        wrap.classList.remove('hidden');
+        sel.innerHTML = matches.map((m) => {
+          const label = m.formLabel || (m.name.includes('(') ? m.name : '원종');
+          const selected = (preferredFullName ? m.name === preferredFullName : m.name === raw) ? 'selected' : '';
+          return `<option value="${esc(m.name)}" ${selected}>${esc(m.name)} (${esc(label)})</option>`;
+        }).join('');
+      } else {
+        wrap.classList.add('hidden');
+        sel.innerHTML = '';
+      }
+    }
+
+    function resetBagForm() {
+      state.editingId = null;
+      $('bag-form').reset();
+      $('bag-atk').value = 15;
+      $('bag-def').value = 15;
+      $('bag-hp').value = 15;
+      $('bag-submit-btn').textContent = '가방에 추가';
+      $('bag-cancel-edit').classList.add('hidden');
+      $('bag-form-wrap').classList.add('hidden');
+      $('bag-form-select').innerHTML = '';
+    }
+
+    function editBagItem(id) {
+      const item = currentBag().find((x) => x.id === id);
+      if (!item) return;
+      state.editingId = id;
+      $('bag-name').value = item.name;
+      updateBagFormOptions(item.name);
+      $('bag-atk').value = item.atk;
+      $('bag-def').value = item.def;
+      $('bag-hp').value = item.hp;
+      $('bag-cp').value = item.cp || '';
+      $('bag-lucky').checked = Boolean(item.lucky);
+      $('bag-xxl').checked = Boolean(item.xxl);
+      $('bag-shadow').checked = Boolean(item.shadow);
+      $('bag-mega').checked = Boolean(item.mega);
+      $('bag-dynamax').checked = Boolean(item.dynamax);
+      $('bag-legacy').checked = Boolean(item.legacy);
+      $('bag-memo').value = item.memo || '';
+      $('bag-submit-btn').textContent = '수정 저장';
+      $('bag-cancel-edit').classList.remove('hidden');
+      $('bag-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     function deleteBagItem(id) {
-      state.accounts[state.activeAccount] = currentBag().filter((item) => item.id !== id);
+      const item = currentBag().find((x) => x.id === id);
+      const label = item ? `${item.name} (IV ${item.atk}/${item.def}/${item.hp})` : '이 포켓몬';
+      if (!confirm(`정말 '${label}'을(를) 가방에서 삭제(버림)할까요?`)) return;
+      state.accounts[state.activeAccount] = currentBag().filter((x) => x.id !== id);
+      if (state.editingId === id) resetBagForm();
       saveAccounts();
       renderBag();
     }
@@ -635,7 +709,10 @@
                           </div>
                           ${it.memo ? `<p class="text-[11px] text-slate-500 dark:text-slate-400">메모: ${esc(it.memo)}</p>` : ''}
                         </div>
-                        <button type="button" onclick="deleteBagItem('${esc(it.id)}')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-rose-600 dark:text-rose-400 shrink-0 hover:bg-rose-50">버림(삭제)</button>
+                        <div class="flex flex-col gap-1 shrink-0">
+                          <button type="button" onclick="editBagItem('${esc(it.id)}')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-indigo-300 dark:border-indigo-700 text-[11px] font-bold text-indigo-600 dark:text-indigo-300 hover:bg-indigo-50">수정</button>
+                          <button type="button" onclick="deleteBagItem('${esc(it.id)}')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50">버림(삭제)</button>
+                        </div>
                       </div>`;
                   }).join('')}
                 </div>
@@ -746,7 +823,8 @@
     $('btn-del-account').addEventListener('click', () => {
       const names = Object.keys(state.accounts);
       if (names.length <= 1) { alert('최소 1개 계정은 남아 있어야 합니다.'); return; }
-      if (!confirm(`'${state.activeAccount}' 계정을 삭제할까요?`)) return;
+      if (!confirm(`'${state.activeAccount}' 계정을 삭제할까요? 해당 계정의 가방 데이터도 함께 사라집니다.`)) return;
+      if (!confirm(`한 번 더 확인합니다. 정말 '${state.activeAccount}' 계정을 영구 삭제하시겠습니까?`)) return;
       delete state.accounts[state.activeAccount];
       state.activeAccount = Object.keys(state.accounts)[0];
       saveAccounts();
@@ -800,7 +878,8 @@
       e.target.value = '';
     });
     $('btn-clear-bag').addEventListener('click', () => {
-      if (!confirm(`'${state.activeAccount}' 가방을 비울까요?`)) return;
+      if (!confirm(`'${state.activeAccount}' 가방의 모든 포켓몬을 삭제할까요?`)) return;
+      if (!confirm(`한 번 더 확인합니다. 정말 '${state.activeAccount}' 가방을 모두 비우시겠습니까?`)) return;
       state.accounts[state.activeAccount] = [];
       saveAccounts();
       renderBag();
@@ -826,12 +905,21 @@
     $('shadow-only-btn').addEventListener('click', () => { state.shadowOnly = !state.shadowOnly; $('shadow-only-btn').classList.toggle('ring-2', state.shadowOnly); $('shadow-only-btn').classList.toggle('ring-purple-500', state.shadowOnly); render(); });
     $('legacy-only-btn').addEventListener('click', () => { state.legacyOnly = !state.legacyOnly; $('legacy-only-btn').classList.toggle('ring-2', state.legacyOnly); $('legacy-only-btn').classList.toggle('ring-rose-500', state.legacyOnly); render(); });
 
+    $('bag-name').addEventListener('input', () => updateBagFormOptions());
+    $('bag-name').addEventListener('change', () => updateBagFormOptions());
+    $('bag-form-select').addEventListener('change', () => {
+      if ($('bag-form-select').value) $('bag-name').value = $('bag-form-select').value;
+    });
+    $('bag-cancel-edit').addEventListener('click', resetBagForm);
+
     $('bag-form').addEventListener('submit', (e) => {
       e.preventDefault();
-      const name = ($('bag-name').value || '').trim();
+      const selForm = (!$('bag-form-wrap').classList.contains('hidden') && $('bag-form-select').value)
+        ? $('bag-form-select').value
+        : '';
+      const name = (selForm || $('bag-name').value || '').trim();
       if (!name) return;
-      const item = {
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      const payload = {
         name,
         atk: Math.max(0, Math.min(15, Number($('bag-atk').value || 0))),
         def: Math.max(0, Math.min(15, Number($('bag-def').value || 0))),
@@ -845,10 +933,21 @@
         legacy: $('bag-legacy').checked,
         memo: ($('bag-memo').value || '').trim(),
       };
-      currentBag().push(item);
+      if (state.editingId) {
+        const idx = currentBag().findIndex((x) => x.id === state.editingId);
+        if (idx !== -1) {
+          currentBag()[idx] = { ...currentBag()[idx], ...payload };
+        }
+        resetBagForm();
+      } else {
+        currentBag().push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          ...payload,
+        });
+        $('bag-memo').value = '';
+        $('bag-cp').value = '';
+      }
       saveAccounts();
-      $('bag-memo').value = '';
-      $('bag-cp').value = '';
       if (state.bagMode === 'HIDDEN') state.bagMode = 'ALL';
       renderBag();
     });
