@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'pogo-clean-static-v13';
-const DB_CACHE = 'pogo-clean-db-v13';
+const STATIC_CACHE = 'pogo-clean-static-v14';
+const DB_CACHE = 'pogo-clean-db-v14';
 const ASSETS = ['./', './index.html', './pogo_box_organizer.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
