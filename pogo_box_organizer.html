@@ -3,47 +3,248 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>포켓몬 GO 박스 정리기 (Auto v10)</title>
+  <title>포켓몬 GO 박스 정리기 (Auto v12)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen">
-  <div class="max-w-2xl mx-auto p-4 pb-16 space-y-4">
+  <div class="max-w-2xl mx-auto p-4 pb-24 space-y-4">
+    <!-- 헤더 -->
     <header class="flex items-center justify-between gap-2">
       <div>
         <h1 class="text-lg font-extrabold tracking-tight">포켓몬 GO 박스 정리기</h1>
-        <p class="text-xs text-slate-500 dark:text-slate-400">포획 필수/추천/패스 · 리전폼 · 진화경로 · 레거시/차선책</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">티어 검색 · 다계정 가방 정리 · 레이드/로켓단 추천 · 백업</p>
       </div>
-      <span id="db-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200">DB 로딩중...</span>
+      <span id="db-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 shrink-0">DB 로딩중...</span>
     </header>
 
-    <section class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-sm">
-      <input id="search-input" type="search" placeholder="포켓몬 이름·속성 검색 (예: 한카리아스, 흥나숭, 메더)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
-      <div class="flex flex-wrap gap-1.5" id="grade-filters">
-        <button data-grade="ALL" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900">전체</button>
-        <button data-grade="S" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">S(필수)</button>
-        <button data-grade="A" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">A(추천)</button>
-        <button data-grade="B" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">B(상황별)</button>
-        <button data-grade="C" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">C(패스)</button>
-        <button id="legacy-only-btn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-900">★레거시만</button>
-        <button id="shadow-only-btn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300 border border-purple-200 dark:border-purple-900">그림자 추천</button>
-        <button id="dust-only-btn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-900">모래 보너스</button>
-        <button id="mega-only-btn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900">메가/원시</button>
+    <!-- 계정 선택 바 (본계/부계정 지원) -->
+    <section class="bg-white dark:bg-slate-900 rounded-2xl p-2.5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">계정:</span>
+        <select id="account-select" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        <button type="button" id="btn-add-account" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ 계정 추가</button>
+        <button type="button" id="btn-rename-account" class="px-2 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold">이름 변경</button>
+        <button type="button" id="btn-del-account" class="px-2 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-bold border border-rose-200 dark:border-rose-900">삭제</button>
       </div>
-      <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-        <span id="result-count">검색어를 입력하세요</span>
-        <span id="updated-at"></span>
-      </div>
+      <span id="account-stats" class="text-[11px] text-slate-500 dark:text-slate-400"></span>
     </section>
 
-    <main id="card-list" class="space-y-2.5"></main>
+    <!-- 탭 네비게이션 (4탭) -->
+    <nav class="grid grid-cols-4 gap-1 bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+      <button type="button" data-tab="tier" class="tab-btn py-2 rounded-xl text-[11px] font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition">티어/도감</button>
+      <button type="button" data-tab="bag" class="tab-btn py-2 rounded-xl text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">가방 정리 <span id="bag-count-badge" class="opacity-80">(0)</span></button>
+      <button type="button" data-tab="lineup" class="tab-btn py-2 rounded-xl text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">추천 라인업</button>
+      <button type="button" data-tab="backup" class="tab-btn py-2 rounded-xl text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">백업/복원</button>
+    </nav>
+
+    <!-- ========================= TAB 1: 티어/도감 검색 ========================= -->
+    <section id="tab-tier" class="space-y-3">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-sm">
+        <input id="search-input" type="search" placeholder="포켓몬 이름·속성·역할 검색 (예: 한카리아스, 해피너스, 체육관)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+        <div class="flex flex-wrap gap-1.5" id="grade-filters">
+          <button data-grade="ALL" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900">전체</button>
+          <button data-grade="S" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">S(필수)</button>
+          <button data-grade="A" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">A(추천)</button>
+          <button data-grade="B" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">B(상황별)</button>
+          <button data-grade="C" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800">C(패스)</button>
+          <button id="legacy-only-btn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300 border border-rose-200 dark:border-rose-900">★레거시만</button>
+          <button id="shadow-only-btn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-50 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300 border border-purple-200 dark:border-purple-900">그림자 추천</button>
+          <button id="dust-only-btn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 border border-amber-200 dark:border-amber-900">모래 보너스</button>
+          <button id="mega-only-btn" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900">메가/원시</button>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span id="result-count">검색어를 입력하세요</span>
+          <span id="updated-at"></span>
+        </div>
+      </div>
+      <main id="card-list" class="space-y-2.5"></main>
+    </section>
+
+    <!-- ========================= TAB 2: 내 포켓몬 가방 정리 ========================= -->
+    <section id="tab-bag" class="hidden space-y-3">
+      <form id="bag-form" class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold">보관 중인 포켓몬 추가 (<span id="bag-account-label">본계정</span>)</h2>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">IV 0~15</span>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">포켓몬 이름 *</label>
+          <input id="bag-name" list="pokemon-datalist" type="text" required placeholder="예: 한카리아스, 해피너스, 게을킹" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+          <datalist id="pokemon-datalist"></datalist>
+        </div>
+        <div class="grid grid-cols-4 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">공격 IV</label>
+            <input id="bag-atk" type="number" min="0" max="15" value="15" required class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm text-center outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">방어 IV</label>
+            <input id="bag-def" type="number" min="0" max="15" value="15" required class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm text-center outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">HP IV</label>
+            <input id="bag-hp" type="number" min="0" max="15" value="15" required class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm text-center outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 mb-1">CP (선택)</label>
+            <input id="bag-cp" type="number" min="10" max="10000" placeholder="3500" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm text-center outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 cursor-pointer">
+            <input id="bag-lucky" type="checkbox" class="accent-amber-500" /> <span>반짝반짝</span>
+          </label>
+          <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 cursor-pointer">
+            <input id="bag-xxl" type="checkbox" class="accent-slate-700" /> <span>XXL</span>
+          </label>
+          <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-900 cursor-pointer">
+            <input id="bag-shadow" type="checkbox" class="accent-purple-600" /> <span>그림자</span>
+          </label>
+          <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 cursor-pointer">
+            <input id="bag-mega" type="checkbox" class="accent-emerald-600" /> <span>메가</span>
+          </label>
+          <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-900 cursor-pointer">
+            <input id="bag-dynamax" type="checkbox" class="accent-pink-600" /> <span>다이맥스</span>
+          </label>
+          <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 cursor-pointer">
+            <input id="bag-legacy" type="checkbox" class="accent-rose-600" /> <span>레거시 기술</span>
+          </label>
+        </div>
+        <div class="flex gap-2">
+          <input id="bag-memo" type="text" placeholder="메모 (선택: 예) 교환용, 체육관수비)" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">가방에 추가</button>
+        </div>
+      </form>
+
+      <!-- 검색/필터/정렬 (첫 화면에서는 목록 숨김, 검색·필터·전체보기 시 표시) -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div id="bag-summary" class="font-bold text-slate-700 dark:text-slate-200">보관 0마리 · 남김 0 · 버릴 후보 0</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" id="bag-filter-transfer" class="px-2.5 py-1 rounded-lg font-bold bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200">버릴 후보만</button>
+            <button type="button" id="bag-filter-over" class="px-2.5 py-1 rounded-lg font-bold bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">권장초과만</button>
+            <button type="button" id="bag-show-all" class="px-2.5 py-1 rounded-lg font-bold bg-slate-100 dark:bg-slate-800">전체 펼치기</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <input id="bag-search" type="search" placeholder="이름·용도 검색 (예: 한카리아스, 체육관)" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs outline-none focus:ring-2 focus:ring-indigo-500" />
+          <select id="bag-sort" class="px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold outline-none">
+            <option value="transfer_desc">버릴 후보 많은 순</option>
+            <option value="name_asc">이름 가나다순</option>
+            <option value="iv_desc">최고 IV% 순</option>
+            <option value="keep_desc">권장 마리수 순</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="bag-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ========================= TAB 3: 레이드/로켓단 추천 라인업 ========================= -->
+    <section id="tab-lineup" class="hidden space-y-3">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold">보스 레이드 / 로켓단 추천 라인업 (<span id="lineup-account-label">본계정</span>)</h2>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">내 가방 기준 Top 6</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">레이드 보스 이름 (선택)</label>
+            <input id="lineup-boss" list="pokemon-datalist" type="text" placeholder="예: 레쿠쟈, 뮤츠, 망나뇽" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">상대 속성 (레이드 보스/로켓단)</label>
+            <select id="lineup-type" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">자동(보스 속성 사용)</option>
+              <option value="노말">노말</option><option value="격투">격투</option><option value="비행">비행</option>
+              <option value="독">독</option><option value="땅">땅</option><option value="바위">바위</option>
+              <option value="벌레">벌레</option><option value="고스트">고스트</option><option value="강철">강철</option>
+              <option value="불꽃">불꽃</option><option value="물">물</option><option value="풀">풀</option>
+              <option value="전기">전기</option><option value="에스퍼">에스퍼</option><option value="얼음">얼음</option>
+              <option value="드래곤">드래곤</option><option value="악">악</option><option value="페어리">페어리</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-xs">
+          <span id="lineup-weakness" class="text-indigo-600 dark:text-indigo-400 font-bold">보스 또는 속성을 선택하세요.</span>
+          <button type="button" id="btn-calc-lineup" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white font-bold">라인업 추천</button>
+        </div>
+      </div>
+      <div id="lineup-results" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ========================= TAB 4: 백업/복원 ========================= -->
+    <section id="tab-backup" class="hidden space-y-3">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
+        <h2 class="text-sm font-extrabold">DB 파일 백업</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">현재 앱에 로드된 <code>pokemon_db.json</code>을 기기에 저장합니다.</p>
+        <button type="button" id="btn-download-db" class="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold">pokemon_db.json 백업 다운로드</button>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 space-y-3 shadow-sm">
+        <h2 class="text-sm font-extrabold">전체 계정·가방 백업/복원</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">본계정·부계정 전체 가방 데이터를 JSON으로 백업하거나 복원합니다.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" id="btn-export-bag" class="py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">전체 계정 가방 백업 (JSON)</button>
+          <label class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-center text-xs font-bold cursor-pointer hover:bg-slate-200 dark:hover:bg-slate-700">
+            백업 파일 복원
+            <input id="input-import-bag" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+        <button type="button" id="btn-clear-bag" class="w-full py-2 rounded-xl border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 text-xs font-bold">현재 계정 가방 비우기</button>
+      </div>
+    </section>
   </div>
 
   <script>
-    const state = { tiers: [], preEvoMap: {}, grade: 'ALL', legacyOnly: false, shadowOnly: false, dustOnly: false, megaOnly: false };
+    const ACCOUNTS_KEY = 'pogo_accounts_v1';
+    const ACTIVE_ACC_KEY = 'pogo_active_account_v1';
+    const LEGACY_BAG_KEY = 'pogo_my_bag_v1';
+
+    const TYPE_CHART = {
+      '노말': { weak: ['격투'], resist: ['고스트'] },
+      '격투': { weak: ['비행', '에스퍼', '페어리'], resist: ['벌레', '바위', '악'] },
+      '비행': { weak: ['바위', '전기', '얼음'], resist: ['격투', '벌레', '풀', '땅'] },
+      '독': { weak: ['땅', '에스퍼'], resist: ['격투', '독', '벌레', '풀', '페어리'] },
+      '땅': { weak: ['물', '풀', '얼음'], resist: ['독', '바위', '전기'] },
+      '바위': { weak: ['격투', '땅', '강철', '물', '풀'], resist: ['노말', '비행', '독', '불꽃'] },
+      '벌레': { weak: ['비행', '바위', '불꽃'], resist: ['격투', '땅', '풀'] },
+      '고스트': { weak: ['고스트', '악'], resist: ['노말', '격투', '독', '벌레'] },
+      '강철': { weak: ['격투', '땅', '불꽃'], resist: ['노말', '비행', '바위', '벌레', '강철', '풀', '에스퍼', '얼음', '드래곤', '페어리', '독'] },
+      '불꽃': { weak: ['땅', '바위', '물'], resist: ['벌레', '강철', '불꽃', '풀', '얼음', '페어리'] },
+      '물': { weak: ['풀', '전기'], resist: ['강철', '불꽃', '물', '얼음'] },
+      '풀': { weak: ['비행', '독', '벌레', '불꽃', '얼음'], resist: ['땅', '물', '풀', '전기'] },
+      '전기': { weak: ['땅'], resist: ['비행', '강철', '전기'] },
+      '에스퍼': { weak: ['벌레', '고스트', '악'], resist: ['격투', '에스퍼'] },
+      '얼음': { weak: ['격투', '바위', '강철', '불꽃'], resist: ['얼음'] },
+      '드래곤': { weak: ['얼음', '드래곤', '페어리'], resist: ['불꽃', '물', '풀', '전기'] },
+      '악': { weak: ['격투', '벌레', '페어리'], resist: ['고스트', '에스퍼', '악'] },
+      '페어리': { weak: ['독', '강철'], resist: ['격투', '벌레', '악', '드래곤'] },
+    };
+
+    const GYM_DEFENDERS_KO = ['해피너스', '럭키', '잠만보', '게을킹', '밀로틱', '메타그로스', '가디안', '토게키스'];
+
+    const state = {
+      dbRaw: null,
+      tiers: [],
+      byName: {},
+      byNorm: {},
+      preEvoMap: {},
+      grade: 'ALL',
+      legacyOnly: false,
+      shadowOnly: false,
+      dustOnly: false,
+      megaOnly: false,
+      accounts: { '본계정': [] },
+      activeAccount: '본계정',
+      bagMode: 'HIDDEN', // HIDDEN | ALL | TRANSFER | OVER
+    };
+
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const normName = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
 
     const TYPE_COLOR = {
       '노말': 'bg-stone-200 text-stone-800', '격투': 'bg-red-200 text-red-900',
@@ -63,6 +264,80 @@
       '상황별': 'bg-amber-500 text-white',
       '패스': 'bg-slate-400 text-white dark:bg-slate-600',
     };
+
+    function currentBag() {
+      if (!state.accounts[state.activeAccount]) state.accounts[state.activeAccount] = [];
+      return state.accounts[state.activeAccount];
+    }
+
+    function loadAccounts() {
+      try {
+        const raw = localStorage.getItem(ACCOUNTS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && Object.keys(parsed).length) {
+            state.accounts = parsed;
+          }
+        } else {
+          // v11 단일 가방 마이그레이션
+          const legacyRaw = localStorage.getItem(LEGACY_BAG_KEY);
+          if (legacyRaw) {
+            const arr = JSON.parse(legacyRaw);
+            if (Array.isArray(arr) && arr.length) state.accounts = { '본계정': arr };
+          }
+        }
+        const savedActive = localStorage.getItem(ACTIVE_ACC_KEY);
+        if (savedActive && state.accounts[savedActive]) state.activeAccount = savedActive;
+        else state.activeAccount = Object.keys(state.accounts)[0] || '본계정';
+      } catch (e) {
+        state.accounts = { '본계정': [] };
+        state.activeAccount = '본계정';
+      }
+      syncAccountUI();
+    }
+
+    function saveAccounts() {
+      try {
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(state.accounts));
+        localStorage.setItem(ACTIVE_ACC_KEY, state.activeAccount);
+      } catch (e) {}
+      syncAccountUI();
+    }
+
+    function syncAccountUI() {
+      const names = Object.keys(state.accounts);
+      $('account-select').innerHTML = names.map((n) => `<option value="${esc(n)}" ${n === state.activeAccount ? 'selected' : ''}>${esc(n)} (${(state.accounts[n] || []).length})</option>`).join('');
+      $('bag-count-badge').textContent = `(${currentBag().length})`;
+      $('bag-account-label').textContent = state.activeAccount;
+      $('lineup-account-label').textContent = state.activeAccount;
+      $('account-stats').textContent = `총 ${names.length}계정`;
+    }
+
+    // DB 조회 보강 (정확명 -> 정규화 -> 진화라인 최대 keepCount)
+    function findDbEntry(name) {
+      if (!name) return null;
+      if (state.byName[name]) return state.byName[name];
+      const k = normName(name);
+      if (state.byNorm[k]) return state.byNorm[k];
+      return null;
+    }
+
+    function resolveKeepLimit(name, dbEntry) {
+      let limit = dbEntry ? Math.max(1, Number(dbEntry.keepCount) || 1) : 1;
+      if (dbEntry && Array.isArray(dbEntry.evoFamily)) {
+        dbEntry.evoFamily.forEach((famName) => {
+          const fe = findDbEntry(famName);
+          if (fe && Number(fe.keepCount) > limit) limit = Number(fe.keepCount);
+        });
+      }
+      return limit;
+    }
+
+    function isGymEligible(name, dbEntry) {
+      if (GYM_DEFENDERS_KO.some((g) => String(name || '').includes(g))) return true;
+      if (dbEntry && String(dbEntry.role || '').includes('체육관')) return true;
+      return false;
+    }
 
     function getCatchInfo(t) {
       if (t.catchLabel) return { label: t.catchLabel, reason: t.catchReason || '' };
@@ -84,7 +359,22 @@
       return types.map((t) => `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${TYPE_COLOR[t] || 'bg-indigo-100 text-indigo-800'}">${esc(t)}</span>`).join(' ');
     }
 
+    function switchTab(tabName) {
+      ['tier', 'bag', 'lineup', 'backup'].forEach((name) => {
+        $('tab-' + name).classList.toggle('hidden', name !== tabName);
+      });
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'tab-btn py-2 rounded-xl text-[11px] font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900 transition'
+          : 'tab-btn py-2 rounded-xl text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+      });
+      if (tabName === 'bag') renderBag();
+      if (tabName === 'lineup') renderLineup();
+    }
+
     function triggerSearch(name) {
+      switchTab('tier');
       $('search-input').value = name;
       render();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -92,6 +382,7 @@
 
     function renderCard(t) {
       const cInfo = getCatchInfo(t);
+      const gymBadge = isGymEligible(t.name, t) ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-teal-600 text-white">체육관용</span>' : '';
       const hasLegacy = Boolean(t.isLegacy || (Array.isArray(t.legacyMoves) && t.legacyMoves.length) || String(t.fast || '').includes('*') || String(t.charged || '').includes('*'));
       const evoBeforeHtml = (Array.isArray(t.evoBefore) && t.evoBefore.length)
         ? `<div class="text-[11px] text-slate-500 dark:text-slate-400">진화 전: ${t.evoBefore.map(p => `<button onclick="triggerSearch('${esc(p)}')" class="font-bold underline text-indigo-600 dark:text-indigo-400">${esc(p)}</button>`).join(', ')}</div>`
@@ -126,7 +417,8 @@
               <div class="flex flex-wrap items-center gap-1 mt-1">
                 ${formBadge(t.name || '', t.formLabel)}
                 ${typeBadges(t.types)} ${t.megaEligible ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600 text-white">${esc(t.megaLabel || '메가진화')}</span>` : ''}
-                ${(t.role || '').includes('체육관') ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-teal-600 text-white">${esc(t.role)}</span>` : ''} <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200">레이드 ${esc(t.raidTier || 'C')}</span>
+                ${gymBadge}
+                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200">레이드 ${esc(t.raidTier || 'C')}</span>
                 <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200">PvP ${esc(t.pvpTier || 'C')}</span>
                 ${t.shadowUseful ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-purple-600 text-white">${esc(t.shadowLabel || '그림자 추천')}</span>` : ''}
                 ${(t.stardust && t.stardust > 0) ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-400 text-amber-950">모래 +${t.stardust}</span>` : ''}
@@ -169,7 +461,9 @@
             || (t.pvpLeagues || []).some((lg) => lg.toLowerCase().includes(q))
             || (t.evoBefore || []).some((p) => (p || '').toLowerCase().includes(q))
             || (t.evoAfter || []).some((c) => (c || '').toLowerCase().includes(q))
-            || (t.role || '').toLowerCase().includes(q) || (t.evoFamily || []).some((f) => (f || '').toLowerCase().includes(q));
+            || (t.role || '').toLowerCase().includes(q)
+            || (isGymEligible(t.name, t) && '체육관'.includes(q))
+            || (t.evoFamily || []).some((f) => (f || '').toLowerCase().includes(q));
           if (!hit) return false;
         }
         return true;
@@ -180,23 +474,341 @@
         : `총 ${state.tiers.length}종 대기 중 (검색어/필터 선택)`;
       $('card-list').innerHTML = show.length
         ? show.map(renderCard).join('')
-        : `<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700">${(q || state.grade !== 'ALL' || state.legacyOnly) ? '조건에 맞는 포켓몬이 없습니다.' : '위 검색창에 포켓몬 이름(예: 한카리아스, 흥나숭, 메더) 또는 속성을 입력해 보세요.'}</div>`;
+        : `<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700">${(q || state.grade !== 'ALL' || state.legacyOnly || state.shadowOnly || state.dustOnly || state.megaOnly) ? '조건에 맞는 포켓몬이 없습니다.' : '위 검색창에 포켓몬 이름(예: 한카리아스, 해피너스, 체육관) 또는 속성을 입력해 보세요.'}</div>`;
     }
 
-    async function loadDB() {
-      try {
-        const res = await fetch('./pokemon_db.json?t=' + Date.now(), { cache: 'no-store' });
-        const data = await res.json();
-        state.tiers = Array.isArray(data.tiers) ? data.tiers : [];
-        state.preEvoMap = data.preEvoMap || {};
-        $('db-badge').textContent = `DB: ${data.version || 'v3'} (${state.tiers.length})`;
-        $('updated-at').textContent = data.updatedAt ? `갱신: ${data.updatedAt.slice(0, 10)}` : '';
-        render();
-      } catch (e) {
-        $('db-badge').textContent = 'DB 로드 실패';
+    // ========================= 가방 정리 로직 =========================
+    function ivPercent(p) {
+      return Math.round(((p.atk + p.def + p.hp) / 45) * 1000) / 10;
+    }
+
+    function evaluatePurposes(p, dbEntry) {
+      const purposes = [];
+      const pct = ivPercent(p);
+      const isPvpIv = p.atk <= 3 && p.def >= 12 && p.hp >= 12;
+      if (isGymEligible(p.name, dbEntry)) purposes.push('체육관용');
+      if (dbEntry) {
+        if (dbEntry.raidTier === 'S' || dbEntry.raidTier === 'A') {
+          if (pct >= 80 || p.shadow || p.mega || p.dynamax) purposes.push('레이드용');
+        }
+        const leagues = Array.isArray(dbEntry.pvpLeagues) ? dbEntry.pvpLeagues : [];
+        if (leagues.length) {
+          if (leagues.includes('슈퍼리그') && (isPvpIv || (p.cp && p.cp <= 1500))) purposes.push('PvP 슈퍼리그');
+          if (leagues.includes('하이퍼리그') && (isPvpIv || (p.cp && p.cp > 1500 && p.cp <= 2500))) purposes.push('PvP 하이퍼리그');
+          if (leagues.includes('마스터리그') && pct >= 90) purposes.push('PvP 마스터리그');
+          if (!purposes.some((x) => x.startsWith('PvP'))) purposes.push('PvP ' + leagues.join('/'));
+        }
+      } else {
+        if (pct >= 88) purposes.push('레이드/마스터 후보');
+        if (isPvpIv) purposes.push('PvP(슈퍼/하이퍼) 후보');
       }
+      if (!purposes.length) purposes.push('보관/도감용');
+      return purposes;
     }
 
+    function computeKeepScore(p, dbEntry) {
+      const pct = ivPercent(p);
+      let score = pct;
+      if (p.legacy) score += 25;
+      if (p.mega) score += 22;
+      if (p.dynamax) score += 18;
+      if (p.lucky) score += 16;
+      if (p.shadow && (!dbEntry || dbEntry.shadowUseful || pct >= 70)) score += 14;
+      if (p.xxl) score += 10;
+      if (p.atk === 15) score += 4;
+      if (dbEntry && Array.isArray(dbEntry.pvpLeagues) && (dbEntry.pvpLeagues.includes('슈퍼리그') || dbEntry.pvpLeagues.includes('하이퍼리그'))) {
+        if (p.atk <= 2 && p.def >= 13 && p.hp >= 13) score += 24;
+      }
+      if (p.cp) score += Math.min(5, p.cp / 1000);
+      return score;
+    }
+
+    function deleteBagItem(id) {
+      state.accounts[state.activeAccount] = currentBag().filter((item) => item.id !== id);
+      saveAccounts();
+      renderBag();
+    }
+
+    function renderBag() {
+      const bag = currentBag();
+      const q = ($('bag-search').value || '').trim().toLowerCase();
+      const sortMode = $('bag-sort').value || 'transfer_desc';
+
+      const groups = {};
+      bag.forEach((p) => {
+        const key = p.name.trim();
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(p);
+      });
+
+      let totalKeep = 0;
+      let totalTransfer = 0;
+      const groupEntries = [];
+
+      Object.keys(groups).forEach((name) => {
+        const dbEntry = findDbEntry(name);
+        const keepLimit = resolveKeepLimit(name, dbEntry);
+
+        const ranked = groups[name].map((p) => {
+          const pct = ivPercent(p);
+          const score = computeKeepScore(p, dbEntry);
+          const purposes = evaluatePurposes(p, dbEntry);
+          return { ...p, pct, score, purposes };
+        }).sort((a, b) => b.score - a.score);
+
+        const annotated = ranked.map((item, idx) => {
+          const isKeep = idx < keepLimit;
+          if (isKeep) totalKeep += 1;
+          else totalTransfer += 1;
+          return { ...item, rank: idx + 1, isKeep };
+        });
+
+        const transferCnt = annotated.filter((x) => !x.isKeep).length;
+        const maxPct = Math.max(...annotated.map((x) => x.pct), 0);
+        groupEntries.push({ name, dbEntry, keepLimit, annotated, transferCnt, maxPct });
+      });
+
+      $('bag-summary').textContent = `보관 ${bag.length}마리 · 남김 ${totalKeep} · 버릴 후보 ${totalTransfer}`;
+
+      // 첫 화면에서는 목록 숨김 (검색어 입력 또는 필터/전체 펼치기 선택 시만 표시)
+      const hasActiveView = Boolean(q) || state.bagMode !== 'HIDDEN';
+      if (!hasActiveView) {
+        $('bag-list').innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700">첫 화면에서는 목록을 숨겨두었습니다. 이름·용도를 검색하거나 <b>버릴 후보만</b> / <b>권장초과만</b> / <b>전체 펼치기</b>를 눌러 확인하세요.</div>`;
+        return;
+      }
+
+      const filteredGroups = groupEntries.filter((g) => {
+        if (state.bagMode === 'TRANSFER' && g.transferCnt === 0) return false;
+        if (state.bagMode === 'OVER' && g.annotated.length <= g.keepLimit) return false;
+        if (q) {
+          const hit = g.name.toLowerCase().includes(q)
+            || g.annotated.some((it) => it.purposes.some((pp) => pp.toLowerCase().includes(q)) || (it.memo || '').toLowerCase().includes(q));
+          if (!hit) return false;
+        }
+        return true;
+      });
+
+      if (sortMode === 'transfer_desc') filteredGroups.sort((a, b) => b.transferCnt - a.transferCnt || a.name.localeCompare(b.name, 'ko'));
+      else if (sortMode === 'name_asc') filteredGroups.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      else if (sortMode === 'iv_desc') filteredGroups.sort((a, b) => b.maxPct - a.maxPct);
+      else if (sortMode === 'keep_desc') filteredGroups.sort((a, b) => b.keepLimit - a.keepLimit);
+
+      $('bag-list').innerHTML = filteredGroups.length
+        ? filteredGroups.map((g) => {
+            const visibleItems = state.bagMode === 'TRANSFER' ? g.annotated.filter((x) => !x.isKeep) : g.annotated;
+            return `
+              <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
+                <div class="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-extrabold text-sm">${esc(g.name)}</span>
+                    ${g.dbEntry ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900">${esc(g.dbEntry.tier)}</span>` : ''}
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400">보관 ${g.annotated.length} / DB 권장 ${g.keepLimit}마리</span>
+                  </div>
+                  ${g.transferCnt > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">버림 후보 ${g.transferCnt}</span>` : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">정리 완료</span>`}
+                </div>
+                <div class="space-y-2">
+                  ${visibleItems.map((it) => {
+                    const tags = [];
+                    if (it.lucky) tags.push('<span class="px-1.5 py-0.5 rounded bg-amber-400 text-amber-950 text-[10px] font-bold">반짝</span>');
+                    if (it.xxl) tags.push('<span class="px-1.5 py-0.5 rounded bg-slate-300 dark:bg-slate-700 text-[10px] font-bold">XXL</span>');
+                    if (it.shadow) tags.push('<span class="px-1.5 py-0.5 rounded bg-purple-600 text-white text-[10px] font-bold">그림자</span>');
+                    if (it.mega) tags.push('<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">메가</span>');
+                    if (it.dynamax) tags.push('<span class="px-1.5 py-0.5 rounded bg-pink-600 text-white text-[10px] font-bold">다이맥스</span>');
+                    if (it.legacy) tags.push('<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">★레거시</span>');
+                    const rowStyle = it.isKeep
+                      ? 'bg-emerald-50/70 dark:bg-emerald-950/25 border-emerald-200 dark:border-emerald-900'
+                      : 'bg-rose-50/80 dark:bg-rose-950/30 border-rose-200 dark:border-rose-900';
+                    const statusBadge = it.isKeep
+                      ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-600 text-white">남김 #${it.rank}</span>`
+                      : `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-rose-600 text-white">버림 #${it.rank}</span>`;
+                    return `
+                      <div class="p-2.5 rounded-xl border ${rowStyle} flex items-start justify-between gap-2 text-xs">
+                        <div class="space-y-1 min-w-0">
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            ${statusBadge}
+                            <span class="font-bold">IV ${it.atk}/${it.def}/${it.hp} (${it.pct}%)</span>
+                            ${it.cp ? `<span class="text-[11px] text-slate-600 dark:text-slate-300 font-semibold">CP ${it.cp}</span>` : ''}
+                          </div>
+                          ${tags.length ? `<div class="flex flex-wrap gap-1">${tags.join('')}</div>` : ''}
+                          <div class="flex flex-wrap gap-1">
+                            ${it.purposes.map(pp => `<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200 text-[10px] font-bold">${esc(pp)}</span>`).join('')}
+                          </div>
+                          ${it.memo ? `<p class="text-[11px] text-slate-500 dark:text-slate-400">메모: ${esc(it.memo)}</p>` : ''}
+                        </div>
+                        <button type="button" onclick="deleteBagItem('${esc(it.id)}')" class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-[11px] font-bold text-rose-600 dark:text-rose-400 shrink-0 hover:bg-rose-50">버림(삭제)</button>
+                      </div>`;
+                  }).join('')}
+                </div>
+              </div>`;
+          }).join('')
+        : `<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700">조건에 맞는 보관 포켓몬이 없습니다.</div>`;
+    }
+
+    // ========================= 추천 라인업 로직 =========================
+    function renderLineup() {
+      const bossName = ($('lineup-boss').value || '').trim();
+      const manualType = $('lineup-type').value;
+      const bossEntry = findDbEntry(bossName);
+      const targetTypes = manualType ? [manualType] : (bossEntry && Array.isArray(bossEntry.types) ? bossEntry.types : []);
+
+      let counters = [];
+      let resists = [];
+      targetTypes.forEach((t) => {
+        const info = TYPE_CHART[t];
+        if (info) {
+          (info.weak || []).forEach((w) => { if (!counters.includes(w)) counters.push(w); });
+          (info.resist || []).forEach((r) => { if (!resists.includes(r)) resists.push(r); });
+        }
+      });
+
+      if (!targetTypes.length) {
+        $('lineup-weakness').textContent = '보스 이름 또는 상대 속성을 선택해 주세요.';
+        $('lineup-results').innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700">예: 보스에 <b>레쿠쟈</b> 입력 또는 속성에 <b>드래곤/악/에스퍼</b> 선택</div>`;
+        return;
+      }
+
+      $('lineup-weakness').textContent = `상대(${targetTypes.join('/')}) 약점: ${counters.join(', ') || '-'} · 내성: ${resists.join(', ') || '-'}`;
+
+      const bag = currentBag();
+      if (!bag.length) {
+        $('lineup-results').innerHTML = `<div class="bg-white dark:bg-slate-900 rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-slate-300 dark:border-slate-700">현재 계정에 보관된 포켓몬이 없습니다. 가방 정리 탭에서 먼저 추가해 주세요.</div>`;
+        return;
+      }
+
+      const scored = bag.map((p) => {
+        const dbE = findDbEntry(p.name);
+        const pTypes = (dbE && Array.isArray(dbE.types)) ? dbE.types : [];
+        const matchWeak = pTypes.filter((tp) => counters.includes(tp));
+        const matchResist = pTypes.filter((tp) => resists.includes(tp));
+        let score = ivPercent(p);
+        score += matchWeak.length * 45;
+        score += matchResist.length * 12;
+        if (p.mega) score += 25;
+        if (p.shadow) score += 20;
+        if (p.legacy) score += 15;
+        if (p.dynamax) score += 10;
+        if (dbE && dbE.raidTier === 'S') score += 25;
+        else if (dbE && dbE.raidTier === 'A') score += 15;
+        if (p.cp) score += Math.min(20, p.cp / 200);
+        return { p, dbE, pTypes, matchWeak, matchResist, score };
+      }).sort((a, b) => b.score - a.score).slice(0, 6);
+
+      $('lineup-results').innerHTML = scored.map((item, i) => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-600 text-white">#${i + 1}</span>
+              <span class="font-extrabold text-sm">${esc(item.p.name)}</span>
+              <span class="text-xs font-bold text-slate-600 dark:text-slate-300">IV ${item.p.atk}/${item.p.def}/${item.p.hp}</span>
+              ${item.p.cp ? `<span class="text-[11px] text-slate-500">CP ${item.p.cp}</span>` : ''}
+            </div>
+            <div class="flex flex-wrap gap-1 text-[10px]">
+              ${typeBadges(item.pTypes)}
+              ${item.matchWeak.length ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">약점공략: ${item.matchWeak.join('/')}</span>` : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-bold">범용/스탯</span>'}
+              ${item.p.shadow ? '<span class="px-1.5 py-0.5 rounded bg-purple-600 text-white font-bold">그림자</span>' : ''}
+              ${item.p.mega ? '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold">메가</span>' : ''}
+              ${item.p.legacy ? '<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold">★레거시</span>' : ''}
+            </div>
+          </div>
+          <span class="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 shrink-0">${Math.round(item.score)}점</span>
+        </div>
+      `).join('');
+    }
+
+    // ========================= 계정 관리 & 백업 =========================
+    $('account-select').addEventListener('change', (e) => {
+      state.activeAccount = e.target.value;
+      saveAccounts();
+      renderBag();
+      renderLineup();
+    });
+    $('btn-add-account').addEventListener('click', () => {
+      const name = (prompt('추가할 계정 이름 (예: 부계정1)') || '').trim();
+      if (!name) return;
+      if (state.accounts[name]) { alert('이미 있는 계정 이름입니다.'); return; }
+      state.accounts[name] = [];
+      state.activeAccount = name;
+      saveAccounts();
+      renderBag();
+      renderLineup();
+    });
+    $('btn-rename-account').addEventListener('click', () => {
+      const next = (prompt('새 계정 이름', state.activeAccount) || '').trim();
+      if (!next || next === state.activeAccount) return;
+      if (state.accounts[next]) { alert('이미 있는 이름입니다.'); return; }
+      state.accounts[next] = currentBag();
+      delete state.accounts[state.activeAccount];
+      state.activeAccount = next;
+      saveAccounts();
+      renderBag();
+      renderLineup();
+    });
+    $('btn-del-account').addEventListener('click', () => {
+      const names = Object.keys(state.accounts);
+      if (names.length <= 1) { alert('최소 1개 계정은 남아 있어야 합니다.'); return; }
+      if (!confirm(`'${state.activeAccount}' 계정을 삭제할까요?`)) return;
+      delete state.accounts[state.activeAccount];
+      state.activeAccount = Object.keys(state.accounts)[0];
+      saveAccounts();
+      renderBag();
+      renderLineup();
+    });
+
+    function downloadJSON(filename, obj) {
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    $('btn-download-db').addEventListener('click', () => {
+      if (!state.dbRaw) { alert('DB가 아직 로드되지 않았습니다.'); return; }
+      downloadJSON('pokemon_db_backup.json', state.dbRaw);
+    });
+    $('btn-export-bag').addEventListener('click', () => {
+      downloadJSON('pogo_accounts_backup.json', { exportedAt: new Date().toISOString(), version: 'auto-v12', accounts: state.accounts });
+    });
+    $('input-import-bag').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || '{}'));
+          if (data && data.accounts && typeof data.accounts === 'object') {
+            state.accounts = data.accounts;
+            state.activeAccount = Object.keys(state.accounts)[0] || '본계정';
+          } else if (Array.isArray(data.bag)) {
+            state.accounts[state.activeAccount] = data.bag;
+          } else if (Array.isArray(data)) {
+            state.accounts[state.activeAccount] = data;
+          } else throw new Error('형식 오류');
+          saveAccounts();
+          renderBag();
+          renderLineup();
+          alert('복원 완료');
+        } catch (err) {
+          alert('올바른 백업 JSON 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+    $('btn-clear-bag').addEventListener('click', () => {
+      if (!confirm(`'${state.activeAccount}' 가방을 비울까요?`)) return;
+      state.accounts[state.activeAccount] = [];
+      saveAccounts();
+      renderBag();
+      renderLineup();
+    });
+
+    // 탭/필터/폼 이벤트
+    document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
     $('search-input').addEventListener('input', render);
     document.querySelectorAll('.filter-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -209,34 +821,76 @@
         render();
       });
     });
-    $('shadow-only-btn').addEventListener('click', () => {
-      state.shadowOnly = !state.shadowOnly;
-      $('shadow-only-btn').classList.toggle('ring-2', state.shadowOnly);
-      $('shadow-only-btn').classList.toggle('ring-purple-500', state.shadowOnly);
-      render();
+    $('mega-only-btn').addEventListener('click', () => { state.megaOnly = !state.megaOnly; $('mega-only-btn').classList.toggle('ring-2', state.megaOnly); $('mega-only-btn').classList.toggle('ring-emerald-500', state.megaOnly); render(); });
+    $('dust-only-btn').addEventListener('click', () => { state.dustOnly = !state.dustOnly; $('dust-only-btn').classList.toggle('ring-2', state.dustOnly); $('dust-only-btn').classList.toggle('ring-amber-500', state.dustOnly); render(); });
+    $('shadow-only-btn').addEventListener('click', () => { state.shadowOnly = !state.shadowOnly; $('shadow-only-btn').classList.toggle('ring-2', state.shadowOnly); $('shadow-only-btn').classList.toggle('ring-purple-500', state.shadowOnly); render(); });
+    $('legacy-only-btn').addEventListener('click', () => { state.legacyOnly = !state.legacyOnly; $('legacy-only-btn').classList.toggle('ring-2', state.legacyOnly); $('legacy-only-btn').classList.toggle('ring-rose-500', state.legacyOnly); render(); });
+
+    $('bag-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = ($('bag-name').value || '').trim();
+      if (!name) return;
+      const item = {
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        name,
+        atk: Math.max(0, Math.min(15, Number($('bag-atk').value || 0))),
+        def: Math.max(0, Math.min(15, Number($('bag-def').value || 0))),
+        hp: Math.max(0, Math.min(15, Number($('bag-hp').value || 0))),
+        cp: $('bag-cp').value ? Number($('bag-cp').value) : null,
+        lucky: $('bag-lucky').checked,
+        xxl: $('bag-xxl').checked,
+        shadow: $('bag-shadow').checked,
+        mega: $('bag-mega').checked,
+        dynamax: $('bag-dynamax').checked,
+        legacy: $('bag-legacy').checked,
+        memo: ($('bag-memo').value || '').trim(),
+      };
+      currentBag().push(item);
+      saveAccounts();
+      $('bag-memo').value = '';
+      $('bag-cp').value = '';
+      if (state.bagMode === 'HIDDEN') state.bagMode = 'ALL';
+      renderBag();
     });
-    $('mega-only-btn').addEventListener('click', () => {
-      state.megaOnly = !state.megaOnly;
-      $('mega-only-btn').classList.toggle('ring-2', state.megaOnly);
-      $('mega-only-btn').classList.toggle('ring-emerald-500', state.megaOnly);
-      render();
-    });
-    $('dust-only-btn').addEventListener('click', () => {
-      state.dustOnly = !state.dustOnly;
-      $('dust-only-btn').classList.toggle('ring-2', state.dustOnly);
-      $('dust-only-btn').classList.toggle('ring-amber-500', state.dustOnly);
-      render();
-    });
-    $('legacy-only-btn').addEventListener('click', () => {
-      state.legacyOnly = !state.legacyOnly;
-      $('legacy-only-btn').classList.toggle('ring-2', state.legacyOnly);
-      $('legacy-only-btn').classList.toggle('ring-rose-500', state.legacyOnly);
-      render();
-    });
+
+    $('bag-search').addEventListener('input', renderBag);
+    $('bag-sort').addEventListener('change', renderBag);
+    $('bag-filter-transfer').addEventListener('click', () => { state.bagMode = 'TRANSFER'; renderBag(); });
+    $('bag-filter-over').addEventListener('click', () => { state.bagMode = 'OVER'; renderBag(); });
+    $('bag-show-all').addEventListener('click', () => { state.bagMode = 'ALL'; renderBag(); });
+
+    $('btn-calc-lineup').addEventListener('click', renderLineup);
+    $('lineup-boss').addEventListener('change', renderLineup);
+    $('lineup-type').addEventListener('change', renderLineup);
+
+    async function loadDB() {
+      try {
+        const res = await fetch('./pokemon_db.json?t=' + Date.now(), { cache: 'no-store' });
+        const data = await res.json();
+        state.dbRaw = data;
+        state.tiers = Array.isArray(data.tiers) ? data.tiers : [];
+        state.byName = {};
+        state.byNorm = {};
+        state.tiers.forEach((t) => {
+          state.byName[t.name] = t;
+          state.byNorm[normName(t.name)] = t;
+        });
+        state.preEvoMap = data.preEvoMap || {};
+        $('pokemon-datalist').innerHTML = state.tiers.map((t) => `<option value="${esc(t.name)}"></option>`).join('');
+        $('db-badge').textContent = `DB: ${data.version || 'v12'} (${state.tiers.length})`;
+        $('updated-at').textContent = data.updatedAt ? `갱신: ${data.updatedAt.slice(0, 10)}` : '';
+        render();
+        renderBag();
+        renderLineup();
+      } catch (e) {
+        $('db-badge').textContent = 'DB 로드 실패';
+      }
+    }
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }
+    loadAccounts();
     loadDB();
   </script>
 </body>
