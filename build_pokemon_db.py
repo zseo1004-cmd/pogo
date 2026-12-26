@@ -276,6 +276,50 @@ def apply_gym_role_and_raid_fix(en_species, ko_name, raid_tier, pvp_tier, pvp_sc
         return fixed_raid, role, True
     return raid_tier, None, False
 
+
+MEGA_SPECIES_KO = {
+    "이상해꽃": "메가이상해꽃",
+    "리자몽": "메가리자몽 X/Y",
+    "거북왕": "메가거북왕",
+    "독침붕": "메가독침붕",
+    "피죤투": "메가피죤투",
+    "야도란": "메가야도란",
+    "팬텀": "메가팬텀",
+    "캥카": "메가캥카",
+    "쁘사이저": "메가쁘사이저",
+    "갸라도스": "메가갸라도스",
+    "프테라": "메가프테라",
+    "뮤츠": "메가뮤츠 X/Y",
+    "전룡": "메가전룡",
+    "강철톤": "메가강철톤",
+    "핫삼": "메가핫삼",
+    "헤라크로스": "메가헤라크로스",
+    "헬가": "메가헬가",
+    "마기라스": "메가마기라스",
+    "블레이범": "메가블레이범",
+    "보스로라": "메가보스로라",
+    "요테리": "메가",
+    "요가램": "메가요가램",
+    "썬더볼트": "메가썬더볼트",
+    "다크펫": "메가다크펫",
+    "앱솔": "메가앱솔",
+    "얼음귀신": "메가얼음귀신",
+    "라티아스": "메가라티아스",
+    "라티오스": "메가라티오스",
+    "가이오가": "원시가이오가",
+    "그란돈": "원시그란돈",
+    "레쿠쟈": "메가레쿠쟈",
+    "이어롭": "메가이어롭",
+    "한카리아스": "메가한카리아스",
+    "루카리오": "메가루카리오",
+    "눈설왕": "메가눈설왕",
+    "엘레이드": "메가엘레이드",
+    "다부니": "메가다부니",
+    "가디안": "메가가디안",
+    "디안시": "메가디안시",
+    "후딘": "메가후딘",
+}
+
 def catch_recommendation(raid_tier, pvp_tier, pve_score, pvp_score):
     # 레이드와 PvP를 분리해 과대평가(예: PvP 틈새픽이 종합 필수로 뜨는 현상) 방지
     if raid_tier == "S":
@@ -831,6 +875,8 @@ def main():
             "legacyMoves": mv["legacyMoves"],
             "types": info["types_ko"],
             "goReleased": True,
+            "megaEligible": ko_name in MEGA_SPECIES_KO,
+            "megaLabel": MEGA_SPECIES_KO.get(ko_name, ""),
             "raidTier": raid_tier,
             "pvpTier": pvp_tier,
             "pvpLeagues": pvp_leagues,
@@ -878,15 +924,64 @@ def main():
                 it["raidTier"] = best_member["raidTier"]
             if tier_rank.get(best_member.get("pvpTier", "C"), 0) > tier_rank.get(it.get("pvpTier", "C"), 0):
                 it["pvpTier"] = best_member["pvpTier"]
+            if int(best_member.get("keepCount") or 1) > int(it.get("keepCount") or 1):
+                it["rawKeepCount"] = it.get("keepCount") or 1
+                it["keepCount"] = int(best_member.get("keepCount") or 1)
+                it["inheritedKeepFrom"] = best_member["name"]
         else:
             it["rawTier"] = it["tier"]
             it["inheritedCatchLabel"] = None
             it["inheritedCatchFrom"] = None
+            it["inheritedKeepFrom"] = None
         it["evoFamily"] = [m for m in fam if m != it["name"]]
         tiers.append(it)
 
+    present_dex = {t["dex"] for t in tiers}
+    for d in range(1, 1026):
+        if d not in present_dex:
+            tiers.append({
+                "dex": d,
+                "name": f"도감 #{d}",
+                "formLabel": "원종",
+                "region": infer_region(d),
+                "tier": "C",
+                "rawTier": "C",
+                "role": "도감용",
+                "keepCount": 1,
+                "catchLabel": "패스",
+                "catchReason": "데이터 보완 대기 중",
+                "stardust": 0,
+                "shadowUseful": False,
+                "shadowLabel": "일반 권장",
+                "shadowNote": "",
+                "fast": "-",
+                "charged": "-",
+                "altCharged": "-",
+                "fallbackFast": "-",
+                "fallbackCharged": "-",
+                "isLegacy": False,
+                "legacyIsBest": False,
+                "legacyMoves": [],
+                "types": [],
+                "goReleased": True,
+                "megaEligible": False,
+                "megaLabel": "",
+                "raidTier": "C",
+                "pvpTier": "C",
+                "pvpLeagues": [],
+                "pveScore": 0.0,
+                "pvpScore": 0.0,
+                "evoBefore": [],
+                "evoAfter": [],
+                "evoFamily": [],
+                "inheritedCatchLabel": None,
+                "inheritedCatchFrom": None,
+                "inheritedKeepFrom": None,
+            })
+    tiers.sort(key=lambda x: (x["dex"], 0 if "(" not in x["name"] else 1, x["name"]))
+
     out = {
-        "version": "clean-v8",
+        "version": "clean-v9",
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "count": len(tiers),
         "preEvoMap": pre_evo,
@@ -894,7 +989,7 @@ def main():
     }
     DB_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     save_move_cache(move_cache)
-    print(f"[DONE] Saved clean-v8: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
+    print(f"[DONE] Saved clean-v9: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
 
 
 if __name__ == "__main__":
