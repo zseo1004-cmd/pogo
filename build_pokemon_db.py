@@ -320,6 +320,19 @@ MEGA_SPECIES_KO = {
     "후딘": "메가후딘",
 }
 
+
+META_OVERRIDES_PATH = Path("meta_overrides.json")
+
+def load_meta_overrides():
+    if META_OVERRIDES_PATH.exists():
+        try:
+            data = json.loads(META_OVERRIDES_PATH.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                return data
+        except Exception:
+            pass
+    return {}
+
 def catch_recommendation(raid_tier, pvp_tier, pve_score, pvp_score):
     # 레이드와 PvP를 분리해 과대평가(예: PvP 틈새픽이 종합 필수로 뜨는 현상) 방지
     if raid_tier == "S":
@@ -753,6 +766,22 @@ def main():
             overrides = json.loads(OVERRIDES_PATH.read_text(encoding="utf-8"))
         except Exception:
             overrides = {}
+    meta_ov = load_meta_overrides()
+    for m in (meta_ov.get("extraLegacyMoves") or []):
+        if m:
+            KNOWN_LEGACY_MOVES.add(str(m).upper())
+    for g in (meta_ov.get("extraGymDefenders") or []):
+        if g:
+            GYM_DEFENDER_SPECIES.add(norm_key(g))
+    for k_name, m_label in (meta_ov.get("extraMegaSpecies") or {}).items():
+        if k_name and m_label:
+            MEGA_SPECIES_KO[str(k_name)] = str(m_label)
+    for k_name, dust in (meta_ov.get("extraStardustBonus") or {}).items():
+        if k_name:
+            STARDUST_BONUS_KO[str(k_name)] = int(dust or 0)
+    for sp_k, mv_id in (meta_ov.get("legacyPrioritySpecies") or {}).items():
+        if sp_k and mv_id:
+            LEGACY_PRIORITY_SPECIES[norm_key(sp_k)] = str(mv_id).upper()
 
     move_cache = load_move_cache()
     poke_entries = []
@@ -981,7 +1010,7 @@ def main():
     tiers.sort(key=lambda x: (x["dex"], 0 if "(" not in x["name"] else 1, x["name"]))
 
     out = {
-        "version": "clean-v9",
+        "version": datetime.now(timezone.utc).strftime("%Y.%m-auto-v10"),
         "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "count": len(tiers),
         "preEvoMap": pre_evo,
@@ -989,7 +1018,7 @@ def main():
     }
     DB_PATH.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     save_move_cache(move_cache)
-    print(f"[DONE] Saved clean-v9: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
+    print(f"[DONE] Saved auto-v10: {len(tiers)} entries | GM pokemon={len(gm_poke_moves)} moves={len(gm_moves_meta)} pvp_keys={len(pvp_map)}")
 
 
 if __name__ == "__main__":
