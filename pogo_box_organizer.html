@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>포켓몬 GO 박스 정리기 (Auto v17)</title>
+  <title>포켓몬 GO 박스 정리기 (Auto v18)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -538,7 +538,7 @@
       const pct = ivPercent(p); // 0 ~ 100
 
       // 1) 역할별 IV 기본 점수
-      // 레이드 S/A: 15/14/13 > 14/15/15 > 15/12/12 순서가 되도록 공격 비례 + 15공격 고내구 보너스 설계
+      // 레이드 S/A: 15/15/15 > 15/14/13 > 14/15/15 > 14/14/14 > 15/12/12 > 13/15/14 순서
       const isGym = isGymEligible(p.name, dbEntry);
       const isRaidTop = Boolean(dbEntry && (dbEntry.raidTier === 'S' || dbEntry.raidTier === 'A'));
       const hasGLorUL = Boolean(
@@ -551,6 +551,8 @@
       if (isRaidTop) {
         score += atk * 1.0;
         if (atk === 15 && totalIv >= 42) score += 6;
+        else if (atk === 14) score += 1;
+        else if (atk <= 13) score -= 8;
       } else if (isGym) {
         score += (def + hp) * 0.35;
       } else {
@@ -578,6 +580,76 @@
       if (p.cp) score += Math.min(5, Number(p.cp) / 1000);
 
       return Math.round(score * 10) / 10;
+    }
+
+    function baseSpeciesName(name) {
+      return String(name || '').replace(/\([^)]+\)/g, '').trim();
+    }
+
+    function updateBagFormOptions(preferredFullName) {
+      const raw = ($('bag-name').value || '').trim();
+      const wrap = $('bag-form-wrap');
+      const sel = $('bag-form-select');
+      if (!raw) {
+        wrap.classList.add('hidden');
+        sel.innerHTML = '';
+        return;
+      }
+      const base = baseSpeciesName(raw);
+      const matches = state.tiers.filter((t) => baseSpeciesName(t.name) === base);
+      if (matches.length > 1) {
+        wrap.classList.remove('hidden');
+        sel.innerHTML = matches.map((m) => {
+          const label = m.formLabel || (m.name.includes('(') ? m.name : '원종');
+          const selected = (preferredFullName ? m.name === preferredFullName : m.name === raw) ? 'selected' : '';
+          return `<option value="${esc(m.name)}" ${selected}>${esc(m.name)} (${esc(label)})</option>`;
+        }).join('');
+      } else {
+        wrap.classList.add('hidden');
+        sel.innerHTML = '';
+      }
+    }
+
+    function resetBagForm() {
+      state.editingId = null;
+      $('bag-form').reset();
+      $('bag-atk').value = 15;
+      $('bag-def').value = 15;
+      $('bag-hp').value = 15;
+      $('bag-submit-btn').textContent = '가방에 추가';
+      $('bag-cancel-edit').classList.add('hidden');
+      $('bag-edit-banner').classList.add('hidden');
+      $('bag-edit-banner').textContent = '';
+      $('bag-form').classList.remove('ring-2', 'ring-indigo-500');
+      $('bag-form-title').innerHTML = '보관 중인 포켓몬 추가 (<span id="bag-account-label">' + esc(state.activeAccount) + '</span>)';
+      $('bag-form-wrap').classList.add('hidden');
+      $('bag-form-select').innerHTML = '';
+    }
+
+    function editBagItem(id) {
+      const item = currentBag().find((x) => x.id === id);
+      if (!item) return;
+      state.editingId = id;
+      $('bag-name').value = item.name;
+      updateBagFormOptions(item.name);
+      $('bag-atk').value = item.atk;
+      $('bag-def').value = item.def;
+      $('bag-hp').value = item.hp;
+      $('bag-cp').value = item.cp || '';
+      $('bag-lucky').checked = Boolean(item.lucky);
+      $('bag-xxl').checked = Boolean(item.xxl);
+      $('bag-shadow').checked = Boolean(item.shadow);
+      $('bag-mega').checked = Boolean(item.mega);
+      $('bag-dynamax').checked = Boolean(item.dynamax);
+      $('bag-legacy').checked = Boolean(item.legacy);
+      $('bag-memo').value = item.memo || '';
+      $('bag-submit-btn').textContent = '수정 저장';
+      $('bag-cancel-edit').classList.remove('hidden');
+      $('bag-edit-banner').textContent = `수정 모드: ${item.name} (IV ${item.atk}/${item.def}/${item.hp}) — 내용을 바꾼 뒤 [수정 저장]을 누르세요.`;
+      $('bag-edit-banner').classList.remove('hidden');
+      $('bag-form').classList.add('ring-2', 'ring-indigo-500');
+      $('bag-form-title').innerHTML = '포켓몬 정보 수정 (<span id="bag-account-label">' + esc(state.activeAccount) + '</span>)';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function deleteBagItem(id) {
