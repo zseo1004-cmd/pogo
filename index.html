@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>포켓몬 GO 박스 정리기 (Auto v16)</title>
+  <title>포켓몬 GO 박스 정리기 (Auto v17)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -537,7 +537,8 @@
       const totalIv = atk + def + hp;
       const pct = ivPercent(p); // 0 ~ 100
 
-      // 1) 역할별 IV 기본 점수 (레이드: 공격 비중 상향 / 체육관: 방어·HP 비중 상향 / PvP: 저공 고방체 별도 보너스)
+      // 1) 역할별 IV 기본 점수
+      // 레이드 S/A: 15/14/13 > 14/15/15 > 15/12/12 순서가 되도록 공격 비례 + 15공격 고내구 보너스 설계
       const isGym = isGymEligible(p.name, dbEntry);
       const isRaidTop = Boolean(dbEntry && (dbEntry.raidTier === 'S' || dbEntry.raidTier === 'A'));
       const hasGLorUL = Boolean(
@@ -548,16 +549,11 @@
       let score = pct; // 기본 IV% (0~100)
 
       if (isRaidTop) {
-        // 공격 1당 +0.6 (15=+9, 14=+8.4, 11=+6.6)
-        // → 총합이 같으면 공격 높은 쪽이 앞서고, 14/15/15(106.2)는 15/11/10(89.0)보다 크게 앞섬
-        score += atk * 0.6;
-        // 15공격 + 고내구(합계 42 이상) 소폭 우대
-        if (atk === 15 && totalIv >= 42) score += 2;
+        score += atk * 1.0;
+        if (atk === 15 && totalIv >= 42) score += 6;
       } else if (isGym) {
-        // 체육관 방어용은 방어·HP 비중 우대
         score += (def + hp) * 0.35;
       } else {
-        // 일반/범용 개체도 공격 소폭 가중치
         score += atk * 0.3;
       }
 
@@ -578,7 +574,7 @@
       }
       if (p.xxl) score += 10;
 
-      // 4) CP 보너스 (최대 +5점, 동점/유사 점수 시 고CP 우선)
+      // 4) CP 보너스 (최대 +5점)
       if (p.cp) score += Math.min(5, Number(p.cp) / 1000);
 
       return Math.round(score * 10) / 10;
