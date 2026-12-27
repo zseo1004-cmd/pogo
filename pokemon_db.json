@@ -1,6 +1,6 @@
 {
   "version": "2026.12-auto-v10",
-  "updatedAt": "2026-12-27T14:03:17Z",
+  "updatedAt": "2026-12-27T21:37:14Z",
   "count": 1080,
   "preEvoMap": {
     "이상해씨": [
@@ -1523,7 +1523,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 이상해꽃 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 이상해씨 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -1556,12 +1556,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "이상해꽃",
+      "inheritedCatchFrom": "이상해씨",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "이상해꽃",
+      "inheritedKeepFrom": "이상해씨",
       "evoFamily": [
-        "이상해꽃",
-        "이상해씨"
+        "이상해씨",
+        "이상해꽃"
       ]
     },
     {
@@ -1658,8 +1658,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "리자몽",
       "evoFamily": [
-        "리자몽",
-        "리자드"
+        "리자드",
+        "리자몽"
       ]
     },
     {
@@ -1811,8 +1811,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "거북왕",
       "evoFamily": [
-        "어니부기",
-        "거북왕"
+        "거북왕",
+        "어니부기"
       ]
     },
     {
@@ -1824,7 +1824,7 @@
       "role": "PvP",
       "keepCount": 6,
       "catchLabel": "추천",
-      "catchReason": "최종진화 꼬부기 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 거북왕 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": true,
       "shadowLabel": "그림자 고려",
@@ -1858,12 +1858,12 @@
       ],
       "rawTier": "A",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "꼬부기",
+      "inheritedCatchFrom": "거북왕",
       "rawKeepCount": 3,
-      "inheritedKeepFrom": "꼬부기",
+      "inheritedKeepFrom": "거북왕",
       "evoFamily": [
-        "꼬부기",
-        "거북왕"
+        "거북왕",
+        "꼬부기"
       ]
     },
     {
@@ -1913,8 +1913,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "꼬부기",
-        "어니부기"
+        "어니부기",
+        "꼬부기"
       ]
     },
     {
@@ -2007,8 +2007,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "캐터피",
-        "버터플"
+        "버터플",
+        "캐터피"
       ]
     },
     {
@@ -2056,8 +2056,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "캐터피",
-        "단데기"
+        "단데기",
+        "캐터피"
       ]
     },
     {
@@ -2103,8 +2103,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "독침붕",
-        "딱충이"
+        "딱충이",
+        "독침붕"
       ]
     },
     {
@@ -2249,8 +2249,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "피죤",
-        "피죤투"
+        "피죤투",
+        "피죤"
       ]
     },
     {
@@ -2298,8 +2298,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "구구",
-        "피죤투"
+        "피죤투",
+        "구구"
       ]
     },
     {
@@ -2349,8 +2349,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "구구",
-        "피죤"
+        "피죤",
+        "구구"
       ]
     },
     {
@@ -2784,8 +2784,8 @@
       "inheritedKeepFrom": "라이츄(알로라)",
       "evoFamily": [
         "라이츄(알로라)",
-        "라이츄",
-        "피츄"
+        "피츄",
+        "라이츄"
       ]
     },
     {
@@ -2836,8 +2836,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "라이츄(알로라)",
         "피카츄",
+        "라이츄(알로라)",
         "피츄"
       ]
     },
@@ -2891,8 +2891,8 @@
       "inheritedKeepFrom": null,
       "evoFamily": [
         "피카츄",
-        "라이츄",
-        "피츄"
+        "피츄",
+        "라이츄"
       ]
     },
     {
@@ -3132,8 +3132,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "니드퀸",
       "evoFamily": [
-        "니드퀸",
-        "니드리나"
+        "니드리나",
+        "니드퀸"
       ]
     },
     {
@@ -3145,7 +3145,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 니드퀸 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 니드런♀ 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -3177,12 +3177,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "니드퀸",
+      "inheritedCatchFrom": "니드런♀",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "니드퀸",
+      "inheritedKeepFrom": "니드런♀",
       "evoFamily": [
-        "니드퀸",
-        "니드런♀"
+        "니드런♀",
+        "니드퀸"
       ]
     },
     {
@@ -3232,8 +3232,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "니드리나",
-        "니드런♀"
+        "니드런♀",
+        "니드리나"
       ]
     },
     {
@@ -3281,8 +3281,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "니드킹",
       "evoFamily": [
-        "니드리노",
-        "니드킹"
+        "니드킹",
+        "니드리노"
       ]
     },
     {
@@ -3294,7 +3294,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 니드런♂ 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 니드킹 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -3326,12 +3326,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "니드런♂",
+      "inheritedCatchFrom": "니드킹",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "니드런♂",
+      "inheritedKeepFrom": "니드킹",
       "evoFamily": [
-        "니드런♂",
-        "니드킹"
+        "니드킹",
+        "니드런♂"
       ]
     },
     {
@@ -3382,8 +3382,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "니드런♂",
-        "니드리노"
+        "니드리노",
+        "니드런♂"
       ]
     },
     {
@@ -3742,8 +3742,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "푸크린",
       "evoFamily": [
-        "푸크린",
-        "푸푸린"
+        "푸푸린",
+        "푸크린"
       ]
     },
     {
@@ -3906,7 +3906,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 라플레시아 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 아르코 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -3927,7 +3927,7 @@
       "megaEligible": false,
       "megaLabel": "",
       "raidTier": "B",
-      "pvpTier": "C",
+      "pvpTier": "B",
       "pvpLeagues": [],
       "pveScore": 24.6,
       "pvpScore": 1.0,
@@ -3937,13 +3937,13 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "라플레시아",
+      "inheritedCatchFrom": "아르코",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "라플레시아",
+      "inheritedKeepFrom": "아르코",
       "evoFamily": [
+        "아르코",
         "냄새꼬",
-        "라플레시아",
-        "아르코"
+        "라플레시아"
       ]
     },
     {
@@ -3955,7 +3955,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 뚜벅쵸 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 아르코 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -3976,7 +3976,7 @@
       "megaEligible": false,
       "megaLabel": "",
       "raidTier": "B",
-      "pvpTier": "C",
+      "pvpTier": "B",
       "pvpLeagues": [],
       "pveScore": 33.5,
       "pvpScore": 1.0,
@@ -3989,13 +3989,13 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "뚜벅쵸",
+      "inheritedCatchFrom": "아르코",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "뚜벅쵸",
+      "inheritedKeepFrom": "아르코",
       "evoFamily": [
-        "뚜벅쵸",
+        "아르코",
         "라플레시아",
-        "아르코"
+        "뚜벅쵸"
       ]
     },
     {
@@ -4041,9 +4041,9 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "뚜벅쵸",
+        "아르코",
         "냄새꼬",
-        "아르코"
+        "뚜벅쵸"
       ]
     },
     {
@@ -4425,7 +4425,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 페르시온 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 나이킹 기준 상황별 (진화용 확보)",
       "stardust": 500,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -4446,8 +4446,8 @@
       "goReleased": true,
       "megaEligible": false,
       "megaLabel": "",
-      "raidTier": "C",
-      "pvpTier": "B",
+      "raidTier": "B",
+      "pvpTier": "C",
       "pvpLeagues": [],
       "pveScore": 11.1,
       "pvpScore": 0.0,
@@ -4458,12 +4458,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "페르시온",
+      "inheritedCatchFrom": "나이킹",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "페르시온",
+      "inheritedKeepFrom": "나이킹",
       "evoFamily": [
-        "페르시온",
-        "나이킹"
+        "나이킹",
+        "페르시온"
       ]
     },
     {
@@ -4604,8 +4604,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "나옹",
-        "나이킹"
+        "나이킹",
+        "나옹"
       ]
     },
     {
@@ -4794,8 +4794,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "저승갓숭",
       "evoFamily": [
-        "성원숭",
-        "저승갓숭"
+        "저승갓숭",
+        "성원숭"
       ]
     },
     {
@@ -5053,11 +5053,11 @@
       "name": "발챙이",
       "formLabel": "원종",
       "region": "관동",
-      "tier": "B",
+      "tier": "A",
       "role": "레이드",
-      "keepCount": 2,
+      "keepCount": 3,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 강챙이 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 왕구리 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -5079,7 +5079,7 @@
       "megaEligible": false,
       "megaLabel": "",
       "raidTier": "B",
-      "pvpTier": "B",
+      "pvpTier": "A",
       "pvpLeagues": [],
       "pveScore": 12.8,
       "pvpScore": 0.0,
@@ -5089,13 +5089,13 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "강챙이",
+      "inheritedCatchFrom": "왕구리",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "강챙이",
+      "inheritedKeepFrom": "왕구리",
       "evoFamily": [
-        "강챙이",
+        "왕구리",
         "슈륙챙이",
-        "왕구리"
+        "강챙이"
       ]
     },
     {
@@ -5103,11 +5103,11 @@
       "name": "슈륙챙이",
       "formLabel": "원종",
       "region": "관동",
-      "tier": "B",
+      "tier": "A",
       "role": "레이드",
-      "keepCount": 2,
+      "keepCount": 3,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 강챙이 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 왕구리 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -5129,7 +5129,7 @@
       "megaEligible": false,
       "megaLabel": "",
       "raidTier": "B",
-      "pvpTier": "B",
+      "pvpTier": "A",
       "pvpLeagues": [],
       "pveScore": 23.3,
       "pvpScore": 1.0,
@@ -5142,12 +5142,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "강챙이",
+      "inheritedCatchFrom": "왕구리",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "강챙이",
+      "inheritedKeepFrom": "왕구리",
       "evoFamily": [
-        "강챙이",
         "왕구리",
+        "강챙이",
         "발챙이"
       ]
     },
@@ -5200,8 +5200,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "슈륙챙이",
         "왕구리",
+        "슈륙챙이",
         "발챙이"
       ]
     },
@@ -5347,8 +5347,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "윤겔라",
-        "캐이시"
+        "캐이시",
+        "윤겔라"
       ]
     },
     {
@@ -5397,8 +5397,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "괴력몬",
       "evoFamily": [
-        "괴력몬",
-        "근육몬"
+        "근육몬",
+        "괴력몬"
       ]
     },
     {
@@ -5410,7 +5410,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 괴력몬 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 알통몬 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -5445,12 +5445,12 @@
       ],
       "rawTier": "B",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "괴력몬",
+      "inheritedCatchFrom": "알통몬",
       "rawKeepCount": 2,
-      "inheritedKeepFrom": "괴력몬",
+      "inheritedKeepFrom": "알통몬",
       "evoFamily": [
-        "괴력몬",
-        "알통몬"
+        "알통몬",
+        "괴력몬"
       ]
     },
     {
@@ -5848,8 +5848,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "딱구리(알로라)",
       "evoFamily": [
-        "데구리(알로라)",
-        "딱구리(알로라)"
+        "딱구리(알로라)",
+        "데구리(알로라)"
       ]
     },
     {
@@ -5913,7 +5913,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 꼬마돌(알로라) 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 딱구리(알로라) 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -5948,12 +5948,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "꼬마돌(알로라)",
+      "inheritedCatchFrom": "딱구리(알로라)",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "꼬마돌(알로라)",
+      "inheritedKeepFrom": "딱구리(알로라)",
       "evoFamily": [
-        "꼬마돌(알로라)",
-        "딱구리(알로라)"
+        "딱구리(알로라)",
+        "꼬마돌(알로라)"
       ]
     },
     {
@@ -6256,7 +6256,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 야도킹 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 야도란 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -6277,7 +6277,7 @@
       "megaEligible": false,
       "megaLabel": "",
       "raidTier": "B",
-      "pvpTier": "C",
+      "pvpTier": "B",
       "pvpLeagues": [],
       "pveScore": 25.3,
       "pvpScore": 1.0,
@@ -6288,12 +6288,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "야도킹",
+      "inheritedCatchFrom": "야도란",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "야도킹",
+      "inheritedKeepFrom": "야도란",
       "evoFamily": [
-        "야도킹",
-        "야도란"
+        "야도란",
+        "야도킹"
       ]
     },
     {
@@ -6305,7 +6305,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 야도킹(가라르) 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 야도란(가라르) 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -6325,7 +6325,7 @@
       "megaEligible": false,
       "megaLabel": "",
       "raidTier": "B",
-      "pvpTier": "C",
+      "pvpTier": "B",
       "pvpLeagues": [],
       "pveScore": 25.3,
       "pvpScore": 1.0,
@@ -6336,12 +6336,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "야도킹(가라르)",
+      "inheritedCatchFrom": "야도란(가라르)",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "야도킹(가라르)",
+      "inheritedKeepFrom": "야도란(가라르)",
       "evoFamily": [
-        "야도킹(가라르)",
-        "야도란(가라르)"
+        "야도란(가라르)",
+        "야도킹(가라르)"
       ]
     },
     {
@@ -6391,8 +6391,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "야도킹",
-        "야돈"
+        "야돈",
+        "야도킹"
       ]
     },
     {
@@ -6442,8 +6442,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "야도킹(가라르)",
-        "야돈(가라르)"
+        "야돈(가라르)",
+        "야도킹(가라르)"
       ]
     },
     {
@@ -6492,8 +6492,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "자포코일",
       "evoFamily": [
-        "레어코일",
-        "자포코일"
+        "자포코일",
+        "레어코일"
       ]
     },
     {
@@ -7178,8 +7178,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "팬텀",
       "evoFamily": [
-        "고우스트",
-        "팬텀"
+        "팬텀",
+        "고우스트"
       ]
     },
     {
@@ -7191,7 +7191,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 고오스 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 팬텀 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -7227,12 +7227,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "고오스",
+      "inheritedCatchFrom": "팬텀",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "고오스",
+      "inheritedKeepFrom": "팬텀",
       "evoFamily": [
-        "고오스",
-        "팬텀"
+        "팬텀",
+        "고오스"
       ]
     },
     {
@@ -7808,8 +7808,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "나시(알로라)",
-        "아라리"
+        "아라리",
+        "나시(알로라)"
       ]
     },
     {
@@ -7953,8 +7953,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "텅구리(알로라)",
-        "탕구리"
+        "탕구리",
+        "텅구리(알로라)"
       ]
     },
     {
@@ -8051,8 +8051,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "카포에라",
         "배루키",
+        "카포에라",
         "홍수몬"
       ]
     },
@@ -8102,8 +8102,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "카포에라",
         "배루키",
+        "카포에라",
         "시라소몬"
       ]
     },
@@ -8248,8 +8248,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "또도가스(가라르)",
-        "또가스"
+        "또가스",
+        "또도가스(가라르)"
       ]
     },
     {
@@ -8345,8 +8345,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "거대코뿌리",
       "evoFamily": [
-        "코뿌리",
-        "거대코뿌리"
+        "거대코뿌리",
+        "코뿌리"
       ]
     },
     {
@@ -8358,7 +8358,7 @@
       "role": "레이드",
       "keepCount": 6,
       "catchLabel": "필수",
-      "catchReason": "최종진화 뿔카노 기준 필수 (진화용 확보)",
+      "catchReason": "최종진화 거대코뿌리 기준 필수 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": true,
       "shadowLabel": "그림자 추천",
@@ -8393,12 +8393,12 @@
       ],
       "rawTier": "A",
       "inheritedCatchLabel": "필수",
-      "inheritedCatchFrom": "뿔카노",
+      "inheritedCatchFrom": "거대코뿌리",
       "rawKeepCount": 3,
-      "inheritedKeepFrom": "뿔카노",
+      "inheritedKeepFrom": "거대코뿌리",
       "evoFamily": [
-        "뿔카노",
-        "거대코뿌리"
+        "거대코뿌리",
+        "뿔카노"
       ]
     },
     {
@@ -8886,9 +8886,9 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "마임꽁꽁",
       "evoFamily": [
-        "마임꽁꽁",
+        "마임맨(가라르)",
         "흉내내",
-        "마임맨(가라르)"
+        "마임꽁꽁"
       ]
     },
     {
@@ -8900,7 +8900,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 마임꽁꽁 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 마임맨 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -8933,13 +8933,13 @@
       "evoAfter": [],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "마임꽁꽁",
+      "inheritedCatchFrom": "마임맨",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "마임꽁꽁",
+      "inheritedKeepFrom": "마임맨",
       "evoFamily": [
-        "마임꽁꽁",
+        "흉내내",
         "마임맨",
-        "흉내내"
+        "마임꽁꽁"
       ]
     },
     {
@@ -8951,7 +8951,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 사마자르 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 핫삼 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -8986,15 +8986,15 @@
       ],
       "rawTier": "B",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "사마자르",
+      "inheritedCatchFrom": "핫삼",
       "rawKeepCount": 2,
-      "inheritedKeepFrom": "사마자르",
+      "inheritedKeepFrom": "핫삼",
       "evoFamily": [
-        "사마자르",
-        "핫삼",
-        "톱치",
+        "플라이곤",
         "비브라바",
-        "플라이곤"
+        "톱치",
+        "핫삼",
+        "사마자르"
       ]
     },
     {
@@ -9095,8 +9095,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "에레키드",
-        "에레키블"
+        "에레키블",
+        "에레키드"
       ]
     },
     {
@@ -9517,13 +9517,13 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "글레이시아",
       "evoFamily": [
-        "부스터",
-        "리피아",
         "님피아",
-        "샤미드",
         "글레이시아",
-        "쥬피썬더",
         "에브이",
+        "쥬피썬더",
+        "리피아",
+        "부스터",
+        "샤미드",
         "블래키"
       ]
     },
@@ -9575,13 +9575,13 @@
       "rawKeepCount": 2,
       "inheritedKeepFrom": "이브이",
       "evoFamily": [
-        "부스터",
-        "이브이",
-        "리피아",
         "님피아",
+        "이브이",
         "글레이시아",
-        "쥬피썬더",
         "에브이",
+        "쥬피썬더",
+        "리피아",
+        "부스터",
         "블래키"
       ]
     },
@@ -9632,13 +9632,13 @@
       "rawKeepCount": 2,
       "inheritedKeepFrom": "이브이",
       "evoFamily": [
-        "부스터",
-        "이브이",
-        "리피아",
         "님피아",
-        "샤미드",
+        "이브이",
         "글레이시아",
         "에브이",
+        "리피아",
+        "부스터",
+        "샤미드",
         "블래키"
       ]
     },
@@ -9689,13 +9689,13 @@
       "rawKeepCount": 2,
       "inheritedKeepFrom": "이브이",
       "evoFamily": [
-        "이브이",
-        "리피아",
         "님피아",
-        "샤미드",
+        "이브이",
         "글레이시아",
-        "쥬피썬더",
         "에브이",
+        "쥬피썬더",
+        "리피아",
+        "샤미드",
         "블래키"
       ]
     },
@@ -10335,7 +10335,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 망나뇽 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 신뇽 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -10354,7 +10354,7 @@
       "goReleased": true,
       "megaEligible": false,
       "megaLabel": "",
-      "raidTier": "B",
+      "raidTier": "C",
       "pvpTier": "A",
       "pvpLeagues": [],
       "pveScore": 18.3,
@@ -10365,12 +10365,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "망나뇽",
+      "inheritedCatchFrom": "신뇽",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "망나뇽",
+      "inheritedKeepFrom": "신뇽",
       "evoFamily": [
-        "망나뇽",
-        "신뇽"
+        "신뇽",
+        "망나뇽"
       ]
     },
     {
@@ -10421,8 +10421,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "망나뇽",
-        "미뇽"
+        "미뇽",
+        "망나뇽"
       ]
     },
     {
@@ -10665,8 +10665,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "치코리타",
-        "메가니움"
+        "메가니움",
+        "치코리타"
       ]
     },
     {
@@ -10714,8 +10714,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "치코리타",
-        "베이리프"
+        "베이리프",
+        "치코리타"
       ]
     },
     {
@@ -10727,7 +10727,7 @@
       "role": "레이드",
       "keepCount": 6,
       "catchLabel": "추천",
-      "catchReason": "최종진화 블레이범 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 블레이범(히스이) 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -10757,13 +10757,13 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "블레이범",
+      "inheritedCatchFrom": "블레이범(히스이)",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "블레이범",
+      "inheritedKeepFrom": "블레이범(히스이)",
       "evoFamily": [
-        "블레이범",
         "마그케인",
-        "블레이범(히스이)"
+        "블레이범(히스이)",
+        "블레이범"
       ]
     },
     {
@@ -10775,7 +10775,7 @@
       "role": "레이드",
       "keepCount": 6,
       "catchLabel": "추천",
-      "catchReason": "최종진화 블레이범 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 블레이범(히스이) 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -10808,13 +10808,13 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "블레이범",
+      "inheritedCatchFrom": "블레이범(히스이)",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "블레이범",
+      "inheritedKeepFrom": "블레이범(히스이)",
       "evoFamily": [
-        "블레이범",
+        "블레이범(히스이)",
         "브케인",
-        "블레이범(히스이)"
+        "블레이범"
       ]
     },
     {
@@ -10865,8 +10865,8 @@
       "inheritedKeepFrom": null,
       "evoFamily": [
         "마그케인",
-        "브케인",
-        "블레이범(히스이)"
+        "블레이범(히스이)",
+        "브케인"
       ]
     },
     {
@@ -10917,9 +10917,9 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "블레이범",
         "마그케인",
-        "브케인"
+        "브케인",
+        "블레이범"
       ]
     },
     {
@@ -11489,8 +11489,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "골뱃",
-        "주뱃"
+        "주뱃",
+        "골뱃"
       ]
     },
     {
@@ -11594,7 +11594,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 라이츄(알로라) 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 피카츄 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -11627,12 +11627,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "라이츄(알로라)",
+      "inheritedCatchFrom": "피카츄",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "라이츄(알로라)",
+      "inheritedKeepFrom": "피카츄",
       "evoFamily": [
-        "라이츄(알로라)",
         "피카츄",
+        "라이츄(알로라)",
         "라이츄"
       ]
     },
@@ -11695,7 +11695,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 푸크린 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 푸린 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -11728,12 +11728,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "푸크린",
+      "inheritedCatchFrom": "푸린",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "푸크린",
+      "inheritedKeepFrom": "푸린",
       "evoFamily": [
-        "푸크린",
-        "푸린"
+        "푸린",
+        "푸크린"
       ]
     },
     {
@@ -11794,7 +11794,7 @@
       "role": "PvP",
       "keepCount": 6,
       "catchLabel": "추천",
-      "catchReason": "최종진화 토게피 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 토게키스 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -11832,12 +11832,12 @@
       ],
       "rawTier": "B",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "토게피",
+      "inheritedCatchFrom": "토게키스",
       "rawKeepCount": 2,
-      "inheritedKeepFrom": "토게피",
+      "inheritedKeepFrom": "토게키스",
       "evoFamily": [
-        "토게피",
-        "토게키스"
+        "토게키스",
+        "토게피"
       ]
     },
     {
@@ -11991,7 +11991,7 @@
       "role": "PvP",
       "keepCount": 6,
       "catchLabel": "추천",
-      "catchReason": "최종진화 메리프 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 전룡 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -12027,12 +12027,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "메리프",
+      "inheritedCatchFrom": "전룡",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "메리프",
+      "inheritedKeepFrom": "전룡",
       "evoFamily": [
-        "메리프",
-        "전룡"
+        "전룡",
+        "메리프"
       ]
     },
     {
@@ -12082,8 +12082,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "메리프",
-        "보송송"
+        "보송송",
+        "메리프"
       ]
     },
     {
@@ -12132,9 +12132,9 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "뚜벅쵸",
         "냄새꼬",
-        "라플레시아"
+        "라플레시아",
+        "뚜벅쵸"
       ]
     },
     {
@@ -12185,8 +12185,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "마릴리",
       "evoFamily": [
-        "마릴리",
-        "루리리"
+        "루리리",
+        "마릴리"
       ]
     },
     {
@@ -12234,8 +12234,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "마릴",
-        "루리리"
+        "루리리",
+        "마릴"
       ]
     },
     {
@@ -12333,8 +12333,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "강챙이",
         "슈륙챙이",
+        "강챙이",
         "발챙이"
       ]
     },
@@ -12382,8 +12382,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "솜솜코",
       "evoFamily": [
-        "솜솜코",
-        "두코"
+        "두코",
+        "솜솜코"
       ]
     },
     {
@@ -12395,7 +12395,7 @@
       "role": "레이드",
       "keepCount": 6,
       "catchLabel": "추천",
-      "catchReason": "최종진화 솜솜코 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 통통코 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -12428,12 +12428,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "솜솜코",
+      "inheritedCatchFrom": "통통코",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "솜솜코",
+      "inheritedKeepFrom": "통통코",
       "evoFamily": [
-        "솜솜코",
-        "통통코"
+        "통통코",
+        "솜솜코"
       ]
     },
     {
@@ -12483,8 +12483,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "두코",
-        "통통코"
+        "통통코",
+        "두코"
       ]
     },
     {
@@ -12815,8 +12815,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "토오",
-        "우파"
+        "우파",
+        "토오"
       ]
     },
     {
@@ -12828,7 +12828,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 부스터 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 이브이 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -12861,17 +12861,17 @@
       "evoAfter": [],
       "rawTier": "B",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "부스터",
+      "inheritedCatchFrom": "이브이",
       "rawKeepCount": 2,
-      "inheritedKeepFrom": "부스터",
+      "inheritedKeepFrom": "이브이",
       "evoFamily": [
-        "부스터",
-        "이브이",
-        "리피아",
         "님피아",
-        "샤미드",
+        "이브이",
         "글레이시아",
         "쥬피썬더",
+        "리피아",
+        "부스터",
+        "샤미드",
         "블래키"
       ]
     },
@@ -12923,14 +12923,14 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "부스터",
-        "이브이",
-        "리피아",
         "님피아",
-        "샤미드",
+        "이브이",
         "글레이시아",
+        "에브이",
         "쥬피썬더",
-        "에브이"
+        "리피아",
+        "부스터",
+        "샤미드"
       ]
     },
     {
@@ -13025,8 +13025,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "야돈",
-        "야도란"
+        "야도란",
+        "야돈"
       ]
     },
     {
@@ -13727,11 +13727,11 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "사마자르",
-        "스라크",
-        "톱치",
+        "플라이곤",
         "비브라바",
-        "플라이곤"
+        "톱치",
+        "스라크",
+        "사마자르"
       ]
     },
     {
@@ -13831,7 +13831,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 포푸니라 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 포푸니크 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -13852,7 +13852,7 @@
       "megaEligible": false,
       "megaLabel": "",
       "raidTier": "B",
-      "pvpTier": "C",
+      "pvpTier": "B",
       "pvpLeagues": [],
       "pveScore": 35.6,
       "pvpScore": 1.0,
@@ -13863,12 +13863,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "포푸니라",
+      "inheritedCatchFrom": "포푸니크",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "포푸니라",
+      "inheritedKeepFrom": "포푸니크",
       "evoFamily": [
-        "포푸니라",
-        "포푸니크"
+        "포푸니크",
+        "포푸니라"
       ]
     },
     {
@@ -14150,8 +14150,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "맘모꾸리",
       "evoFamily": [
-        "맘모꾸리",
-        "메꾸리"
+        "메꾸리",
+        "맘모꾸리"
       ]
     },
     {
@@ -14931,7 +14931,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 시라소몬 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 홍수몬 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -14963,13 +14963,13 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "시라소몬",
+      "inheritedCatchFrom": "홍수몬",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "시라소몬",
+      "inheritedKeepFrom": "홍수몬",
       "evoFamily": [
         "카포에라",
-        "시라소몬",
-        "홍수몬"
+        "홍수몬",
+        "시라소몬"
       ]
     },
     {
@@ -15018,8 +15018,8 @@
       "inheritedKeepFrom": "배루키",
       "evoFamily": [
         "배루키",
-        "시라소몬",
-        "홍수몬"
+        "홍수몬",
+        "시라소몬"
       ]
     },
     {
@@ -15076,11 +15076,11 @@
       "name": "에레키드",
       "formLabel": "원종",
       "region": "성도",
-      "tier": "A",
+      "tier": "B",
       "role": "레이드",
-      "keepCount": 3,
+      "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 에레브 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 에레키블 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -15102,8 +15102,8 @@
       "goReleased": true,
       "megaEligible": false,
       "megaLabel": "",
-      "raidTier": "C",
-      "pvpTier": "A",
+      "raidTier": "B",
+      "pvpTier": "B",
       "pvpLeagues": [],
       "pveScore": 19.0,
       "pvpScore": 1.0,
@@ -15113,12 +15113,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "에레브",
+      "inheritedCatchFrom": "에레키블",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "에레브",
+      "inheritedKeepFrom": "에레키블",
       "evoFamily": [
-        "에레브",
-        "에레키블"
+        "에레키블",
+        "에레브"
       ]
     },
     {
@@ -15749,8 +15749,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "나무킹",
       "evoFamily": [
-        "나무킹",
-        "나무돌이"
+        "나무돌이",
+        "나무킹"
       ]
     },
     {
@@ -15762,7 +15762,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 나무킹 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 나무지기 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -15794,12 +15794,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "나무킹",
+      "inheritedCatchFrom": "나무지기",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "나무킹",
+      "inheritedKeepFrom": "나무지기",
       "evoFamily": [
-        "나무킹",
-        "나무지기"
+        "나무지기",
+        "나무킹"
       ]
     },
     {
@@ -15893,8 +15893,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "번치코",
       "evoFamily": [
-        "번치코",
-        "영치코"
+        "영치코",
+        "번치코"
       ]
     },
     {
@@ -15906,7 +15906,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 번치코 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 아차모 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -15939,12 +15939,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "번치코",
+      "inheritedCatchFrom": "아차모",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "번치코",
+      "inheritedKeepFrom": "아차모",
       "evoFamily": [
-        "번치코",
-        "아차모"
+        "아차모",
+        "번치코"
       ]
     },
     {
@@ -15996,8 +15996,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "영치코",
-        "아차모"
+        "아차모",
+        "영치코"
       ]
     },
     {
@@ -16056,7 +16056,7 @@
       "role": "레이드",
       "keepCount": 6,
       "catchLabel": "추천",
-      "catchReason": "최종진화 물짱이 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 대짱이 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -16089,12 +16089,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "물짱이",
+      "inheritedCatchFrom": "대짱이",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "물짱이",
+      "inheritedKeepFrom": "대짱이",
       "evoFamily": [
-        "물짱이",
-        "대짱이"
+        "대짱이",
+        "물짱이"
       ]
     },
     {
@@ -16146,8 +16146,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "물짱이",
-        "늪짱이"
+        "늪짱이",
+        "물짱이"
       ]
     },
     {
@@ -16740,7 +16740,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 연꽃몬 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 로파파 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -16773,12 +16773,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "연꽃몬",
+      "inheritedCatchFrom": "로파파",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "연꽃몬",
+      "inheritedKeepFrom": "로파파",
       "evoFamily": [
-        "연꽃몬",
-        "로파파"
+        "로파파",
+        "연꽃몬"
       ]
     },
     {
@@ -16828,8 +16828,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "연꽃몬",
-        "로토스"
+        "로토스",
+        "연꽃몬"
       ]
     },
     {
@@ -16875,8 +16875,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "다탱구",
       "evoFamily": [
-        "다탱구",
-        "잎새코"
+        "잎새코",
+        "다탱구"
       ]
     },
     {
@@ -16888,7 +16888,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 다탱구 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 도토링 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -16921,12 +16921,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "다탱구",
+      "inheritedCatchFrom": "도토링",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "다탱구",
+      "inheritedKeepFrom": "도토링",
       "evoFamily": [
-        "다탱구",
-        "도토링"
+        "도토링",
+        "다탱구"
       ]
     },
     {
@@ -16974,8 +16974,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "잎새코",
-        "도토링"
+        "도토링",
+        "잎새코"
       ]
     },
     {
@@ -17175,7 +17175,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 가디안 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 엘레이드 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -17206,13 +17206,13 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "가디안",
+      "inheritedCatchFrom": "엘레이드",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "가디안",
+      "inheritedKeepFrom": "엘레이드",
       "evoFamily": [
-        "가디안",
+        "엘레이드",
         "킬리아",
-        "엘레이드"
+        "가디안"
       ]
     },
     {
@@ -17224,7 +17224,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 가디안 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 엘레이드 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -17261,13 +17261,13 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "가디안",
+      "inheritedCatchFrom": "엘레이드",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "가디안",
+      "inheritedKeepFrom": "엘레이드",
       "evoFamily": [
-        "가디안",
+        "엘레이드",
         "랄토스",
-        "엘레이드"
+        "가디안"
       ]
     },
     {
@@ -17318,9 +17318,9 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
+        "엘레이드",
         "킬리아",
-        "랄토스",
-        "엘레이드"
+        "랄토스"
       ]
     },
     {
@@ -17706,8 +17706,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "아이스크",
-        "껍질몬"
+        "껍질몬",
+        "아이스크"
       ]
     },
     {
@@ -17863,7 +17863,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 폭음룡 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 소곤룡 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -17895,12 +17895,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "폭음룡",
+      "inheritedCatchFrom": "소곤룡",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "폭음룡",
+      "inheritedKeepFrom": "소곤룡",
       "evoFamily": [
-        "폭음룡",
-        "소곤룡"
+        "소곤룡",
+        "폭음룡"
       ]
     },
     {
@@ -18363,8 +18363,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "보스로라",
       "evoFamily": [
-        "갱도라",
-        "보스로라"
+        "보스로라",
+        "갱도라"
       ]
     },
     {
@@ -18376,7 +18376,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 가보리 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 보스로라 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -18411,12 +18411,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "가보리",
+      "inheritedCatchFrom": "보스로라",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "가보리",
+      "inheritedKeepFrom": "보스로라",
       "evoFamily": [
-        "가보리",
-        "보스로라"
+        "보스로라",
+        "가보리"
       ]
     },
     {
@@ -18868,8 +18868,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "로즈레이드",
       "evoFamily": [
-        "꼬몽울",
-        "로즈레이드"
+        "로즈레이드",
+        "꼬몽울"
       ]
     },
     {
@@ -19437,7 +19437,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 사마자르 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 핫삼 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -19468,15 +19468,15 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "사마자르",
+      "inheritedCatchFrom": "핫삼",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "사마자르",
+      "inheritedKeepFrom": "핫삼",
       "evoFamily": [
-        "사마자르",
-        "스라크",
-        "핫삼",
+        "플라이곤",
         "비브라바",
-        "플라이곤"
+        "핫삼",
+        "스라크",
+        "사마자르"
       ]
     },
     {
@@ -19488,7 +19488,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 사마자르 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 톱치 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -19521,15 +19521,15 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "사마자르",
+      "inheritedCatchFrom": "톱치",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "사마자르",
+      "inheritedKeepFrom": "톱치",
       "evoFamily": [
-        "사마자르",
-        "스라크",
-        "핫삼",
+        "플라이곤",
         "톱치",
-        "플라이곤"
+        "핫삼",
+        "스라크",
+        "사마자르"
       ]
     },
     {
@@ -19541,7 +19541,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 사마자르 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 비브라바 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -19576,15 +19576,15 @@
       "evoAfter": [],
       "rawTier": "B",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "사마자르",
+      "inheritedCatchFrom": "비브라바",
       "rawKeepCount": 2,
-      "inheritedKeepFrom": "사마자르",
+      "inheritedKeepFrom": "비브라바",
       "evoFamily": [
-        "사마자르",
-        "스라크",
-        "핫삼",
+        "비브라바",
         "톱치",
-        "비브라바"
+        "핫삼",
+        "스라크",
+        "사마자르"
       ]
     },
     {
@@ -21363,8 +21363,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "헌테일",
-        "진주몽"
+        "진주몽",
+        "헌테일"
       ]
     },
     {
@@ -21642,8 +21642,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "메타그로스",
       "evoFamily": [
-        "메타그로스",
-        "메탕구"
+        "메탕구",
+        "메타그로스"
       ]
     },
     {
@@ -21655,7 +21655,7 @@
       "role": "PvP",
       "keepCount": 6,
       "catchLabel": "추천",
-      "catchReason": "최종진화 메타그로스 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 메탕 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -21690,12 +21690,12 @@
       ],
       "rawTier": "B",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "메타그로스",
+      "inheritedCatchFrom": "메탕",
       "rawKeepCount": 2,
-      "inheritedKeepFrom": "메타그로스",
+      "inheritedKeepFrom": "메탕",
       "evoFamily": [
-        "메타그로스",
-        "메탕"
+        "메탕",
+        "메타그로스"
       ]
     },
     {
@@ -21746,8 +21746,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "메탕구",
-        "메탕"
+        "메탕",
+        "메탕구"
       ]
     },
     {
@@ -22251,8 +22251,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "토대부기",
       "evoFamily": [
-        "수풀부기",
-        "토대부기"
+        "토대부기",
+        "수풀부기"
       ]
     },
     {
@@ -22264,7 +22264,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 모부기 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 토대부기 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -22298,12 +22298,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "모부기",
+      "inheritedCatchFrom": "토대부기",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "모부기",
+      "inheritedKeepFrom": "토대부기",
       "evoFamily": [
-        "모부기",
-        "토대부기"
+        "토대부기",
+        "모부기"
       ]
     },
     {
@@ -22353,8 +22353,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "모부기",
-        "수풀부기"
+        "수풀부기",
+        "모부기"
       ]
     },
     {
@@ -22400,8 +22400,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "초염몽",
       "evoFamily": [
-        "파이숭이",
-        "초염몽"
+        "초염몽",
+        "파이숭이"
       ]
     },
     {
@@ -22413,7 +22413,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 불꽃숭이 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 초염몽 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -22446,12 +22446,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "불꽃숭이",
+      "inheritedCatchFrom": "초염몽",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "불꽃숭이",
+      "inheritedKeepFrom": "초염몽",
       "evoFamily": [
-        "불꽃숭이",
-        "초염몽"
+        "초염몽",
+        "불꽃숭이"
       ]
     },
     {
@@ -22499,8 +22499,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "불꽃숭이",
-        "파이숭이"
+        "파이숭이",
+        "불꽃숭이"
       ]
     },
     {
@@ -22561,7 +22561,7 @@
       "role": "레이드",
       "keepCount": 6,
       "catchLabel": "추천",
-      "catchReason": "최종진화 팽도리 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 엠페르트 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -22595,12 +22595,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "팽도리",
+      "inheritedCatchFrom": "엠페르트",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "팽도리",
+      "inheritedKeepFrom": "엠페르트",
       "evoFamily": [
-        "팽도리",
-        "엠페르트"
+        "엠페르트",
+        "팽도리"
       ]
     },
     {
@@ -22699,8 +22699,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "찌르호크",
       "evoFamily": [
-        "찌르호크",
-        "찌르버드"
+        "찌르버드",
+        "찌르호크"
       ]
     },
     {
@@ -23031,8 +23031,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "렌트라",
       "evoFamily": [
-        "렌트라",
-        "럭시오"
+        "럭시오",
+        "렌트라"
       ]
     },
     {
@@ -23141,7 +23141,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 로젤리아 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 로즈레이드 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -23172,12 +23172,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "로젤리아",
+      "inheritedCatchFrom": "로즈레이드",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "로젤리아",
+      "inheritedKeepFrom": "로즈레이드",
       "evoFamily": [
-        "로젤리아",
-        "로즈레이드"
+        "로즈레이드",
+        "로젤리아"
       ]
     },
     {
@@ -23230,8 +23230,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "꼬몽울",
-        "로젤리아"
+        "로젤리아",
+        "꼬몽울"
       ]
     },
     {
@@ -24697,7 +24697,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 마임꽁꽁 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 마임맨(가라르) 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -24729,13 +24729,13 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "마임꽁꽁",
+      "inheritedCatchFrom": "마임맨(가라르)",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "마임꽁꽁",
+      "inheritedKeepFrom": "마임맨(가라르)",
       "evoFamily": [
-        "마임꽁꽁",
+        "마임맨(가라르)",
         "마임맨",
-        "마임맨(가라르)"
+        "마임꽁꽁"
       ]
     },
     {
@@ -24780,8 +24780,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "해피너스",
-        "럭키"
+        "럭키",
+        "해피너스"
       ]
     },
     {
@@ -25019,8 +25019,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "한바이트",
-        "딥상어동"
+        "딥상어동",
+        "한바이트"
       ]
     },
     {
@@ -25781,8 +25781,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "포푸니",
-        "포푸니크"
+        "포푸니크",
+        "포푸니"
       ]
     },
     {
@@ -25934,8 +25934,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "뿔카노",
-        "코뿌리"
+        "코뿌리",
+        "뿔카노"
       ]
     },
     {
@@ -26079,8 +26079,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "마그마",
-        "마그비"
+        "마그비",
+        "마그마"
       ]
     },
     {
@@ -26132,8 +26132,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "토게피",
-        "토게틱"
+        "토게틱",
+        "토게피"
       ]
     },
     {
@@ -26191,7 +26191,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 부스터 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 이브이 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -26224,17 +26224,17 @@
       "evoAfter": [],
       "rawTier": "B",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "부스터",
+      "inheritedCatchFrom": "이브이",
       "rawKeepCount": 2,
-      "inheritedKeepFrom": "부스터",
+      "inheritedKeepFrom": "이브이",
       "evoFamily": [
-        "부스터",
-        "이브이",
         "님피아",
-        "샤미드",
+        "이브이",
         "글레이시아",
-        "쥬피썬더",
         "에브이",
+        "쥬피썬더",
+        "부스터",
+        "샤미드",
         "블래키"
       ]
     },
@@ -26284,13 +26284,13 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "부스터",
-        "이브이",
-        "리피아",
         "님피아",
-        "샤미드",
-        "쥬피썬더",
+        "이브이",
         "에브이",
+        "쥬피썬더",
+        "리피아",
+        "부스터",
+        "샤미드",
         "블래키"
       ]
     },
@@ -26493,9 +26493,9 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "가디안",
         "킬리아",
-        "랄토스"
+        "랄토스",
+        "가디안"
       ]
     },
     {
@@ -27439,8 +27439,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "주리비얀",
-        "샤로다"
+        "샤로다",
+        "주리비얀"
       ]
     },
     {
@@ -27487,8 +27487,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "주리비얀",
-        "샤비"
+        "샤비",
+        "주리비얀"
       ]
     },
     {
@@ -27646,11 +27646,11 @@
       "name": "수댕이",
       "formLabel": "원종",
       "region": "하나",
-      "tier": "A",
+      "tier": "B",
       "role": "레이드",
-      "keepCount": 3,
+      "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 대검귀(히스이) 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 쌍검자비 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -27669,8 +27669,8 @@
       "goReleased": true,
       "megaEligible": false,
       "megaLabel": "",
-      "raidTier": "B",
-      "pvpTier": "A",
+      "raidTier": "C",
+      "pvpTier": "B",
       "pvpLeagues": [],
       "pveScore": 19.5,
       "pvpScore": 0.0,
@@ -27680,12 +27680,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "대검귀(히스이)",
+      "inheritedCatchFrom": "쌍검자비",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "대검귀(히스이)",
+      "inheritedKeepFrom": "쌍검자비",
       "evoFamily": [
-        "대검귀(히스이)",
         "쌍검자비",
+        "대검귀(히스이)",
         "대검귀"
       ]
     },
@@ -27736,9 +27736,9 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
+        "수댕이",
         "대검귀(히스이)",
-        "대검귀",
-        "수댕이"
+        "대검귀"
       ]
     },
     {
@@ -27788,9 +27788,9 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "대검귀(히스이)",
+        "수댕이",
         "쌍검자비",
-        "수댕이"
+        "대검귀(히스이)"
       ]
     },
     {
@@ -27841,9 +27841,9 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
+        "수댕이",
         "쌍검자비",
-        "대검귀",
-        "수댕이"
+        "대검귀"
       ]
     },
     {
@@ -27979,8 +27979,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "바랜드",
       "evoFamily": [
-        "바랜드",
-        "하데리어"
+        "하데리어",
+        "바랜드"
       ]
     },
     {
@@ -27992,7 +27992,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 바랜드 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 요테리 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -28024,12 +28024,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "바랜드",
+      "inheritedCatchFrom": "요테리",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "바랜드",
+      "inheritedKeepFrom": "요테리",
       "evoFamily": [
-        "바랜드",
-        "요테리"
+        "요테리",
+        "바랜드"
       ]
     },
     {
@@ -28672,8 +28672,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "유토브",
-        "콩둘기"
+        "콩둘기",
+        "유토브"
       ]
     },
     {
@@ -29331,8 +29331,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "두빅굴",
       "evoFamily": [
-        "두빅굴",
-        "두까비"
+        "두까비",
+        "두빅굴"
       ]
     },
     {
@@ -29344,7 +29344,7 @@
       "role": "레이드",
       "keepCount": 6,
       "catchLabel": "추천",
-      "catchReason": "최종진화 두빅굴 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 동챙이 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -29379,12 +29379,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "두빅굴",
+      "inheritedCatchFrom": "동챙이",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "두빅굴",
+      "inheritedKeepFrom": "동챙이",
       "evoFamily": [
-        "두빅굴",
-        "동챙이"
+        "동챙이",
+        "두빅굴"
       ]
     },
     {
@@ -29436,8 +29436,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "두까비",
-        "동챙이"
+        "동챙이",
+        "두까비"
       ]
     },
     {
@@ -29574,8 +29574,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "모아머",
       "evoFamily": [
-        "모아머",
-        "두르쿤"
+        "두르쿤",
+        "모아머"
       ]
     },
     {
@@ -29587,7 +29587,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 모아머 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 두르보 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -29620,12 +29620,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "모아머",
+      "inheritedCatchFrom": "두르보",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "모아머",
+      "inheritedKeepFrom": "두르보",
       "evoFamily": [
-        "모아머",
-        "두르보"
+        "두르보",
+        "모아머"
       ]
     },
     {
@@ -29674,8 +29674,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "두르쿤",
-        "두르보"
+        "두르보",
+        "두르쿤"
       ]
     },
     {
@@ -29922,7 +29922,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 드레디어 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 드레디어(히스이) 기준 상황별 (진화용 확보)",
       "stardust": 500,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -29953,12 +29953,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "드레디어",
+      "inheritedCatchFrom": "드레디어(히스이)",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "드레디어",
+      "inheritedKeepFrom": "드레디어(히스이)",
       "evoFamily": [
-        "드레디어",
-        "드레디어(히스이)"
+        "드레디어(히스이)",
+        "드레디어"
       ]
     },
     {
@@ -30005,8 +30005,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "치릴리",
-        "드레디어(히스이)"
+        "드레디어(히스이)",
+        "치릴리"
       ]
     },
     {
@@ -30054,8 +30054,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "드레디어",
-        "치릴리"
+        "치릴리",
+        "드레디어"
       ]
     },
     {
@@ -30247,8 +30247,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "깜눈크",
-        "악비르"
+        "악비르",
+        "깜눈크"
       ]
     },
     {
@@ -31471,7 +31471,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 고디모아젤 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 고디탱 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -31503,12 +31503,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "고디모아젤",
+      "inheritedCatchFrom": "고디탱",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "고디모아젤",
+      "inheritedKeepFrom": "고디탱",
       "evoFamily": [
-        "고디모아젤",
-        "고디탱"
+        "고디탱",
+        "고디모아젤"
       ]
     },
     {
@@ -31851,7 +31851,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 배바닐라 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 바닐프티 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -31885,12 +31885,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "배바닐라",
+      "inheritedCatchFrom": "바닐프티",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "배바닐라",
+      "inheritedKeepFrom": "바닐프티",
       "evoFamily": [
-        "배바닐라",
-        "바닐프티"
+        "바닐프티",
+        "배바닐라"
       ]
     },
     {
@@ -32737,8 +32737,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "기기어르",
-        "기어르"
+        "기어르",
+        "기기어르"
       ]
     },
     {
@@ -33025,8 +33025,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "샹델라",
       "evoFamily": [
-        "램프라",
-        "샹델라"
+        "샹델라",
+        "램프라"
       ]
     },
     {
@@ -33038,7 +33038,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 불켜미 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 샹델라 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -33071,12 +33071,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "불켜미",
+      "inheritedCatchFrom": "샹델라",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "불켜미",
+      "inheritedKeepFrom": "샹델라",
       "evoFamily": [
-        "불켜미",
-        "샹델라"
+        "샹델라",
+        "불켜미"
       ]
     },
     {
@@ -33126,8 +33126,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "불켜미",
-        "램프라"
+        "램프라",
+        "불켜미"
       ]
     },
     {
@@ -33186,7 +33186,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 액스라이즈 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 터검니 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -33218,12 +33218,12 @@
       ],
       "rawTier": "B",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "액스라이즈",
+      "inheritedCatchFrom": "터검니",
       "rawKeepCount": 2,
-      "inheritedKeepFrom": "액스라이즈",
+      "inheritedKeepFrom": "터검니",
       "evoFamily": [
-        "액스라이즈",
-        "터검니"
+        "터검니",
+        "액스라이즈"
       ]
     },
     {
@@ -34067,8 +34067,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "수리둥보",
-        "워글(히스이)"
+        "워글(히스이)",
+        "수리둥보"
       ]
     },
     {
@@ -34344,8 +34344,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "삼삼드래",
       "evoFamily": [
-        "디헤드",
-        "삼삼드래"
+        "삼삼드래",
+        "디헤드"
       ]
     },
     {
@@ -34357,7 +34357,7 @@
       "role": "PvP",
       "keepCount": 6,
       "catchLabel": "필수",
-      "catchReason": "최종진화 모노두 기준 필수 (진화용 확보)",
+      "catchReason": "최종진화 삼삼드래 기준 필수 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -34394,12 +34394,12 @@
       ],
       "rawTier": "B",
       "inheritedCatchLabel": "필수",
-      "inheritedCatchFrom": "모노두",
+      "inheritedCatchFrom": "삼삼드래",
       "rawKeepCount": 2,
-      "inheritedKeepFrom": "모노두",
+      "inheritedKeepFrom": "삼삼드래",
       "evoFamily": [
-        "모노두",
-        "삼삼드래"
+        "삼삼드래",
+        "모노두"
       ]
     },
     {
@@ -35244,8 +35244,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "도치보구",
-        "도치마론"
+        "도치마론",
+        "도치보구"
       ]
     },
     {
@@ -35392,8 +35392,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "푸호꼬",
-        "테르나"
+        "테르나",
+        "푸호꼬"
       ]
     },
     {
@@ -35542,8 +35542,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "개구마르",
-        "개굴반장"
+        "개굴반장",
+        "개구마르"
       ]
     },
     {
@@ -35684,8 +35684,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "파이어로",
       "evoFamily": [
-        "불화살빈",
-        "파이어로"
+        "파이어로",
+        "불화살빈"
       ]
     },
     {
@@ -35880,8 +35880,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "분이벌레",
-        "비비용"
+        "비비용",
+        "분이벌레"
       ]
     },
     {
@@ -35927,8 +35927,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "분이벌레",
-        "분떠도리"
+        "분떠도리",
+        "분이벌레"
       ]
     },
     {
@@ -36505,7 +36505,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 쌍검킬 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 킬가르도 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -36525,7 +36525,7 @@
       "goReleased": true,
       "megaEligible": false,
       "megaLabel": "",
-      "raidTier": "B",
+      "raidTier": "C",
       "pvpTier": "A",
       "pvpLeagues": [],
       "pveScore": 27.7,
@@ -36536,12 +36536,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "쌍검킬",
+      "inheritedCatchFrom": "킬가르도",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "쌍검킬",
+      "inheritedKeepFrom": "킬가르도",
       "evoFamily": [
-        "쌍검킬",
-        "킬가르도"
+        "킬가르도",
+        "쌍검킬"
       ]
     },
     {
@@ -36595,8 +36595,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "단칼빙",
-        "킬가르도"
+        "킬가르도",
+        "단칼빙"
       ]
     },
     {
@@ -36644,8 +36644,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "단칼빙",
-        "쌍검킬"
+        "쌍검킬",
+        "단칼빙"
       ]
     },
     {
@@ -37504,7 +37504,7 @@
       "role": "PvP",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 부스터 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 이브이 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": true,
       "shadowLabel": "그림자 고려",
@@ -37540,15 +37540,15 @@
       "evoAfter": [],
       "rawTier": "A",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "부스터",
+      "inheritedCatchFrom": "이브이",
       "evoFamily": [
-        "부스터",
         "이브이",
-        "리피아",
-        "샤미드",
         "글레이시아",
-        "쥬피썬더",
         "에브이",
+        "쥬피썬더",
+        "리피아",
+        "부스터",
+        "샤미드",
         "블래키"
       ]
     },
@@ -37728,9 +37728,9 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "미끄래곤(히스이)",
       "evoFamily": [
-        "미끄네일",
-        "미끄네일(히스이)",
         "미끄래곤(히스이)",
+        "미끄네일(히스이)",
+        "미끄네일",
         "미끄래곤"
       ]
     },
@@ -37743,7 +37743,7 @@
       "role": "PvP",
       "keepCount": 6,
       "catchLabel": "추천",
-      "catchReason": "최종진화 미끄메라 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 미끄래곤(히스이) 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": true,
       "shadowLabel": "그림자 고려",
@@ -37779,13 +37779,13 @@
       ],
       "rawTier": "A",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "미끄메라",
+      "inheritedCatchFrom": "미끄래곤(히스이)",
       "rawKeepCount": 3,
-      "inheritedKeepFrom": "미끄메라",
+      "inheritedKeepFrom": "미끄래곤(히스이)",
       "evoFamily": [
-        "미끄메라",
-        "미끄네일(히스이)",
         "미끄래곤(히스이)",
+        "미끄네일(히스이)",
+        "미끄메라",
         "미끄래곤"
       ]
     },
@@ -37798,7 +37798,7 @@
       "role": "PvP",
       "keepCount": 6,
       "catchLabel": "추천",
-      "catchReason": "최종진화 미끄네일 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 미끄래곤(히스이) 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": true,
       "shadowLabel": "그림자 고려",
@@ -37835,13 +37835,13 @@
       ],
       "rawTier": "A",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "미끄네일",
+      "inheritedCatchFrom": "미끄래곤(히스이)",
       "rawKeepCount": 3,
-      "inheritedKeepFrom": "미끄네일",
+      "inheritedKeepFrom": "미끄래곤(히스이)",
       "evoFamily": [
-        "미끄네일",
-        "미끄메라",
         "미끄래곤(히스이)",
+        "미끄메라",
+        "미끄네일",
         "미끄래곤"
       ]
     },
@@ -37893,10 +37893,10 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "미끄네일",
-        "미끄메라",
+        "미끄래곤(히스이)",
         "미끄네일(히스이)",
-        "미끄래곤(히스이)"
+        "미끄메라",
+        "미끄네일"
       ]
     },
     {
@@ -37948,9 +37948,9 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "미끄네일",
-        "미끄메라",
         "미끄네일(히스이)",
+        "미끄메라",
+        "미끄네일",
         "미끄래곤"
       ]
     },
@@ -38199,7 +38199,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 크레베이스(히스이) 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 크레베이스 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -38232,12 +38232,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "크레베이스(히스이)",
+      "inheritedCatchFrom": "크레베이스",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "크레베이스(히스이)",
+      "inheritedKeepFrom": "크레베이스",
       "evoFamily": [
-        "크레베이스(히스이)",
-        "크레베이스"
+        "크레베이스",
+        "크레베이스(히스이)"
       ]
     },
     {
@@ -38749,8 +38749,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "모크나이퍼(히스이)",
       "evoFamily": [
-        "빼미스로우",
         "모크나이퍼(히스이)",
+        "빼미스로우",
         "모크나이퍼"
       ]
     },
@@ -38763,7 +38763,7 @@
       "role": "PvP",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 나몰빼미 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 모크나이퍼(히스이) 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -38801,13 +38801,13 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "나몰빼미",
+      "inheritedCatchFrom": "모크나이퍼(히스이)",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "나몰빼미",
+      "inheritedKeepFrom": "모크나이퍼(히스이)",
       "evoFamily": [
-        "나몰빼미",
         "모크나이퍼(히스이)",
-        "모크나이퍼"
+        "모크나이퍼",
+        "나몰빼미"
       ]
     },
     {
@@ -38859,9 +38859,9 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
+        "모크나이퍼(히스이)",
         "빼미스로우",
-        "나몰빼미",
-        "모크나이퍼(히스이)"
+        "나몰빼미"
       ]
     },
     {
@@ -38914,8 +38914,8 @@
       "inheritedKeepFrom": null,
       "evoFamily": [
         "빼미스로우",
-        "나몰빼미",
-        "모크나이퍼"
+        "모크나이퍼",
+        "나몰빼미"
       ]
     },
     {
@@ -38961,8 +38961,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "어흥염",
       "evoFamily": [
-        "냐오히트",
-        "어흥염"
+        "어흥염",
+        "냐오히트"
       ]
     },
     {
@@ -38974,7 +38974,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 냐오불 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 어흥염 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -39006,12 +39006,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "냐오불",
+      "inheritedCatchFrom": "어흥염",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "냐오불",
+      "inheritedKeepFrom": "어흥염",
       "evoFamily": [
-        "냐오불",
-        "어흥염"
+        "어흥염",
+        "냐오불"
       ]
     },
     {
@@ -39210,8 +39210,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "누리공",
-        "키요공"
+        "키요공",
+        "누리공"
       ]
     },
     {
@@ -40677,8 +40677,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "달코퀸",
       "evoFamily": [
-        "달무리나",
-        "달코퀸"
+        "달코퀸",
+        "달무리나"
       ]
     },
     {
@@ -40690,7 +40690,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 달콤아 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 달코퀸 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -40722,12 +40722,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "달콤아",
+      "inheritedCatchFrom": "달코퀸",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "달콤아",
+      "inheritedKeepFrom": "달코퀸",
       "evoFamily": [
-        "달콤아",
-        "달코퀸"
+        "달코퀸",
+        "달콤아"
       ]
     },
     {
@@ -41613,11 +41613,11 @@
       "name": "짜랑꼬",
       "formLabel": "원종",
       "region": "알로라",
-      "tier": "A",
+      "tier": "B",
       "role": "레이드",
-      "keepCount": 3,
+      "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 짜랑고우거 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 짜랑고우 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -41636,8 +41636,8 @@
       "goReleased": true,
       "megaEligible": false,
       "megaLabel": "",
-      "raidTier": "B",
-      "pvpTier": "A",
+      "raidTier": "C",
+      "pvpTier": "B",
       "pvpLeagues": [],
       "pveScore": 16.7,
       "pvpScore": 0.0,
@@ -41647,12 +41647,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "짜랑고우거",
+      "inheritedCatchFrom": "짜랑고우",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "짜랑고우거",
+      "inheritedKeepFrom": "짜랑고우",
       "evoFamily": [
-        "짜랑고우거",
-        "짜랑고우"
+        "짜랑고우",
+        "짜랑고우거"
       ]
     },
     {
@@ -41702,8 +41702,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "짜랑고우거",
-        "짜랑꼬"
+        "짜랑꼬",
+        "짜랑고우거"
       ]
     },
     {
@@ -41755,8 +41755,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "짜랑고우",
-        "짜랑꼬"
+        "짜랑꼬",
+        "짜랑고우"
       ]
     },
     {
@@ -41952,7 +41952,7 @@
       "role": "레이드",
       "keepCount": 6,
       "catchLabel": "필수",
-      "catchReason": "최종진화 루나아라 기준 필수 (진화용 확보)",
+      "catchReason": "최종진화 솔가레오 기준 필수 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -41982,13 +41982,13 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "필수",
-      "inheritedCatchFrom": "루나아라",
+      "inheritedCatchFrom": "솔가레오",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "루나아라",
+      "inheritedKeepFrom": "솔가레오",
       "evoFamily": [
         "코스모움",
-        "루나아라",
-        "솔가레오"
+        "솔가레오",
+        "루나아라"
       ]
     },
     {
@@ -42000,7 +42000,7 @@
       "role": "레이드",
       "keepCount": 6,
       "catchLabel": "필수",
-      "catchReason": "최종진화 루나아라 기준 필수 (진화용 확보)",
+      "catchReason": "최종진화 코스모그 기준 필수 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -42033,13 +42033,13 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "필수",
-      "inheritedCatchFrom": "루나아라",
+      "inheritedCatchFrom": "코스모그",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "루나아라",
+      "inheritedKeepFrom": "코스모그",
       "evoFamily": [
-        "루나아라",
         "코스모그",
-        "솔가레오"
+        "솔가레오",
+        "루나아라"
       ]
     },
     {
@@ -42088,8 +42088,8 @@
       "inheritedKeepFrom": null,
       "evoFamily": [
         "코스모움",
-        "루나아라",
-        "코스모그"
+        "코스모그",
+        "루나아라"
       ]
     },
     {
@@ -42963,8 +42963,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "고릴타",
       "evoFamily": [
-        "고릴타",
-        "채키몽"
+        "채키몽",
+        "고릴타"
       ]
     },
     {
@@ -43112,8 +43112,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "에이스번",
       "evoFamily": [
-        "에이스번",
-        "래비풋"
+        "래비풋",
+        "에이스번"
       ]
     },
     {
@@ -43125,7 +43125,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 에이스번 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 염버니 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -43157,12 +43157,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "에이스번",
+      "inheritedCatchFrom": "염버니",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "에이스번",
+      "inheritedKeepFrom": "염버니",
       "evoFamily": [
-        "에이스번",
-        "염버니"
+        "염버니",
+        "에이스번"
       ]
     },
     {
@@ -43256,8 +43256,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "인텔리레온",
       "evoFamily": [
-        "누겔레온",
-        "인텔리레온"
+        "인텔리레온",
+        "누겔레온"
       ]
     },
     {
@@ -43650,8 +43650,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "이올브",
-        "레돔벌레"
+        "레돔벌레",
+        "이올브"
       ]
     },
     {
@@ -43699,8 +43699,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "이올브",
-        "두루지벌레"
+        "두루지벌레",
+        "이올브"
       ]
     },
     {
@@ -43746,8 +43746,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "레돔벌레",
-        "두루지벌레"
+        "두루지벌레",
+        "레돔벌레"
       ]
     },
     {
@@ -44411,9 +44411,9 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "과미드라",
       "evoFamily": [
+        "애프룡",
         "과미르",
         "과미드라",
-        "애프룡",
         "단지래플"
       ]
     },
@@ -44426,7 +44426,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 과미드라 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 과사삭벌레 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -44457,13 +44457,13 @@
       "evoAfter": [],
       "rawTier": "B",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "과미드라",
+      "inheritedCatchFrom": "과사삭벌레",
       "rawKeepCount": 2,
-      "inheritedKeepFrom": "과미드라",
+      "inheritedKeepFrom": "과사삭벌레",
       "evoFamily": [
+        "과사삭벌레",
         "과미르",
         "과미드라",
-        "과사삭벌레",
         "단지래플"
       ]
     },
@@ -44476,7 +44476,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 과미드라 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 애프룡 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -44507,14 +44507,14 @@
       "evoAfter": [],
       "rawTier": "B",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "과미드라",
+      "inheritedCatchFrom": "애프룡",
       "rawKeepCount": 2,
-      "inheritedKeepFrom": "과미드라",
+      "inheritedKeepFrom": "애프룡",
       "evoFamily": [
-        "과미르",
-        "과미드라",
+        "애프룡",
         "과사삭벌레",
-        "애프룡"
+        "과미르",
+        "과미드라"
       ]
     },
     {
@@ -45165,8 +45165,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "브리무음",
       "evoFamily": [
-        "손지브림",
-        "브리무음"
+        "브리무음",
+        "손지브림"
       ]
     },
     {
@@ -45178,7 +45178,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 몸지브림 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 브리무음 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -45210,12 +45210,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "몸지브림",
+      "inheritedCatchFrom": "브리무음",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "몸지브림",
+      "inheritedKeepFrom": "브리무음",
       "evoFamily": [
-        "몸지브림",
-        "브리무음"
+        "브리무음",
+        "몸지브림"
       ]
     },
     {
@@ -45261,8 +45261,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "몸지브림",
-        "손지브림"
+        "손지브림",
+        "몸지브림"
       ]
     },
     {
@@ -45410,8 +45410,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "메롱꿍",
-        "쏘겨모"
+        "쏘겨모",
+        "메롱꿍"
       ]
     },
     {
@@ -45460,8 +45460,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "지그제구리",
-        "직구리"
+        "직구리",
+        "지그제구리"
       ]
     },
     {
@@ -45508,8 +45508,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "페르시온",
-        "나옹"
+        "나옹",
+        "페르시온"
       ]
     },
     {
@@ -45651,9 +45651,9 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "마임맨",
+        "마임맨(가라르)",
         "흉내내",
-        "마임맨(가라르)"
+        "마임맨"
       ]
     },
     {
@@ -46509,8 +46509,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "드래펄트",
       "evoFamily": [
-        "드래펄트",
-        "드래런치"
+        "드래런치",
+        "드래펄트"
       ]
     },
     {
@@ -46522,7 +46522,7 @@
       "role": "레이드",
       "keepCount": 2,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 드래펄트 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 드라꼰 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -46555,12 +46555,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "드래펄트",
+      "inheritedCatchFrom": "드라꼰",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "드래펄트",
+      "inheritedKeepFrom": "드라꼰",
       "evoFamily": [
-        "드래펄트",
-        "드라꼰"
+        "드라꼰",
+        "드래펄트"
       ]
     },
     {
@@ -47192,11 +47192,11 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "스라크",
-        "핫삼",
-        "톱치",
+        "플라이곤",
         "비브라바",
-        "플라이곤"
+        "톱치",
+        "핫삼",
+        "스라크"
       ]
     },
     {
@@ -47344,8 +47344,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "포푸니라",
-        "포푸니"
+        "포푸니",
+        "포푸니라"
       ]
     },
     {
@@ -47582,8 +47582,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "나로테",
-        "나오하"
+        "나오하",
+        "나로테"
       ]
     },
     {
@@ -47790,7 +47790,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "상황별",
-      "catchReason": "최종진화 꾸왁스 기준 상황별 (진화용 확보)",
+      "catchReason": "최종진화 웨이니발 기준 상황별 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -47822,12 +47822,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "상황별",
-      "inheritedCatchFrom": "꾸왁스",
+      "inheritedCatchFrom": "웨이니발",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "꾸왁스",
+      "inheritedKeepFrom": "웨이니발",
       "evoFamily": [
-        "꾸왁스",
-        "웨이니발"
+        "웨이니발",
+        "꾸왁스"
       ]
     },
     {
@@ -48566,7 +48566,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 미니브 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 올리르바 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -48602,12 +48602,12 @@
       ],
       "rawTier": "C",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "미니브",
+      "inheritedCatchFrom": "올리르바",
       "rawKeepCount": 1,
-      "inheritedKeepFrom": "미니브",
+      "inheritedKeepFrom": "올리르바",
       "evoFamily": [
-        "미니브",
-        "올리르바"
+        "올리르바",
+        "미니브"
       ]
     },
     {
@@ -48745,8 +48745,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "콜로솔트",
       "evoFamily": [
-        "콜로솔트",
-        "스태솔트"
+        "스태솔트",
+        "콜로솔트"
       ]
     },
     {
@@ -48890,8 +48890,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "카디나르마",
       "evoFamily": [
-        "파라블레이즈",
-        "카디나르마"
+        "카디나르마",
+        "파라블레이즈"
       ]
     },
     {
@@ -48939,8 +48939,8 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "파라블레이즈",
-        "카르본"
+        "카르본",
+        "파라블레이즈"
       ]
     },
     {
@@ -49931,8 +49931,8 @@
       "rawKeepCount": 1,
       "inheritedKeepFrom": "두드리짱",
       "evoFamily": [
-        "두드리짱",
-        "벼리짱"
+        "벼리짱",
+        "두드리짱"
       ]
     },
     {
@@ -52344,7 +52344,7 @@
       "role": "레이드",
       "keepCount": 3,
       "catchLabel": "추천",
-      "catchReason": "최종진화 과미드라 기준 추천 (진화용 확보)",
+      "catchReason": "최종진화 애프룡 기준 추천 (진화용 확보)",
       "stardust": 0,
       "shadowUseful": false,
       "shadowLabel": "일반 권장",
@@ -52377,13 +52377,13 @@
       ],
       "rawTier": "B",
       "inheritedCatchLabel": "추천",
-      "inheritedCatchFrom": "과미드라",
+      "inheritedCatchFrom": "애프룡",
       "rawKeepCount": 2,
-      "inheritedKeepFrom": "과미드라",
+      "inheritedKeepFrom": "애프룡",
       "evoFamily": [
-        "과미드라",
-        "과사삭벌레",
         "애프룡",
+        "과사삭벌레",
+        "과미드라",
         "단지래플"
       ]
     },
@@ -52746,9 +52746,9 @@
       "inheritedCatchFrom": null,
       "inheritedKeepFrom": null,
       "evoFamily": [
-        "과미르",
-        "과사삭벌레",
         "애프룡",
+        "과사삭벌레",
+        "과미르",
         "단지래플"
       ]
     },
