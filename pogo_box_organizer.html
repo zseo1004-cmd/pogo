@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>포켓몬 GO 박스 정리기 (Auto v18)</title>
+  <title>포켓몬 GO 박스 정리기 (Auto v20)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -103,6 +103,15 @@
         <div class="flex flex-wrap gap-2 text-xs">
           <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 cursor-pointer">
             <input id="bag-lucky" type="checkbox" class="accent-amber-500" /> <span>반짝반짝</span>
+          </label>
+          <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-cyan-50 dark:bg-cyan-950/40 border border-cyan-200 dark:border-cyan-900 cursor-pointer">
+            <input id="bag-shiny" type="checkbox" class="accent-cyan-500" /> <span>이로치</span>
+          </label>
+          <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-900 cursor-pointer">
+            <input id="bag-bg" type="checkbox" class="accent-violet-600" /> <span>스페셜 배경</span>
+          </label>
+          <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-fuchsia-50 dark:bg-fuchsia-950/40 border border-fuchsia-200 dark:border-fuchsia-900 cursor-pointer">
+            <input id="bag-costume" type="checkbox" class="accent-fuchsia-600" /> <span>코스튬</span>
           </label>
           <label class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 cursor-pointer">
             <input id="bag-xxl" type="checkbox" class="accent-slate-700" /> <span>XXL</span>
@@ -574,6 +583,9 @@
         if (!dbEntry || dbEntry.shadowUseful || pct >= 70) score += 18;
         else score += 8;
       }
+      if (p.shiny) score += 12;
+      if (p.specialBg) score += 14;
+      if (p.costume) score += 10;
       if (p.xxl) score += 10;
 
       // 4) CP 보너스 (최대 +5점)
@@ -637,6 +649,9 @@
       $('bag-hp').value = item.hp;
       $('bag-cp').value = item.cp || '';
       $('bag-lucky').checked = Boolean(item.lucky);
+      $('bag-shiny').checked = Boolean(item.shiny);
+      $('bag-bg').checked = Boolean(item.specialBg);
+      $('bag-costume').checked = Boolean(item.costume);
       $('bag-xxl').checked = Boolean(item.xxl);
       $('bag-shadow').checked = Boolean(item.shadow);
       $('bag-mega').checked = Boolean(item.mega);
@@ -667,25 +682,63 @@
       const q = ($('bag-search').value || '').trim().toLowerCase();
       const sortMode = $('bag-sort').value || 'transfer_desc';
 
+      function resolveFamilyKey(name, dbEntry) {
+        if (dbEntry && Array.isArray(dbEntry.evoFamily) && dbEntry.evoFamily.length) {
+          const sortedFam = [...dbEntry.evoFamily].map(String).sort((a, b) => a.localeCompare(b, 'ko'));
+          return 'fam:' + sortedFam.join('|');
+        }
+        return 'name:' + name.trim();
+      }
+
+      function resolveFamilyLeaderName(name, dbEntry) {
+        if (dbEntry && Array.isArray(dbEntry.evoFamily) && dbEntry.evoFamily.length) {
+          let best = name.trim();
+          let bestKeep = -1;
+          dbEntry.evoFamily.forEach((fn) => {
+            const fe = findDbEntry(fn);
+            const k = fe ? (Number(fe.keepCount) || 0) : 0;
+            const hasNoAfter = !fe || !Array.isArray(fe.evoAfter) || fe.evoAfter.length === 0;
+            const rankVal = k * 10 + (hasNoAfter ? 5 : 0);
+            if (rankVal > bestKeep) {
+              bestKeep = rankVal;
+              best = fn;
+            }
+          });
+          return best;
+        }
+        return name.trim();
+      }
+
       const groups = {};
       bag.forEach((p) => {
-        const key = p.name.trim();
-        if (!groups[key]) groups[key] = [];
-        groups[key].push(p);
+        const cleanName = p.name.trim();
+        const dbE = findDbEntry(cleanName);
+        const fKey = resolveFamilyKey(cleanName, dbE);
+        if (!groups[fKey]) {
+          groups[fKey] = {
+            leaderName: resolveFamilyLeaderName(cleanName, dbE),
+            leaderEntry: findDbEntry(resolveFamilyLeaderName(cleanName, dbE)) || dbE,
+            items: [],
+          };
+        }
+        groups[fKey].items.push(p);
       });
 
       let totalKeep = 0;
       let totalTransfer = 0;
       const groupEntries = [];
 
-      Object.keys(groups).forEach((name) => {
-        const dbEntry = findDbEntry(name);
+      Object.keys(groups).forEach((fKey) => {
+        const grp = groups[fKey];
+        const name = grp.leaderName;
+        const dbEntry = grp.leaderEntry;
         const keepLimit = resolveKeepLimit(name, dbEntry);
 
-        const ranked = groups[name].map((p) => {
+        const ranked = grp.items.map((p) => {
+          const itemDb = findDbEntry(p.name) || dbEntry;
           const pct = ivPercent(p);
-          const score = computeKeepScore(p, dbEntry);
-          const purposes = evaluatePurposes(p, dbEntry);
+          const score = computeKeepScore(p, itemDb);
+          const purposes = evaluatePurposes(p, itemDb);
           return { ...p, pct, score, purposes };
         }).sort((a, b) => b.score - a.score);
 
@@ -698,7 +751,8 @@
 
         const transferCnt = annotated.filter((x) => !x.isKeep).length;
         const maxPct = Math.max(...annotated.map((x) => x.pct), 0);
-        groupEntries.push({ name, dbEntry, keepLimit, annotated, transferCnt, maxPct });
+        const speciesList = [...new Set(grp.items.map((x) => x.name.trim()))];
+        groupEntries.push({ name, speciesList, dbEntry, keepLimit, annotated, transferCnt, maxPct });
       });
 
       $('bag-summary').textContent = `보관 ${bag.length}마리 · 남김 ${totalKeep} · 버릴 후보 ${totalTransfer}`;
@@ -715,7 +769,7 @@
         if (state.bagMode === 'OVER' && g.annotated.length <= g.keepLimit) return false;
         if (q) {
           const hit = g.name.toLowerCase().includes(q)
-            || g.annotated.some((it) => it.purposes.some((pp) => pp.toLowerCase().includes(q)) || (it.memo || '').toLowerCase().includes(q));
+            || g.annotated.some((it) => it.purposes.some((pp) => pp.toLowerCase().includes(q)) || (it.memo || '').toLowerCase().includes(q) || (it.specialBg && ('스페셜 배경'.includes(q) || '배경'.includes(q))) || (it.costume && '코스튬'.includes(q)) || (it.shiny && '이로치'.includes(q)));
           if (!hit) return false;
         }
         return true;
@@ -733,7 +787,7 @@
               <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
                 <div class="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="font-extrabold text-sm">${esc(g.name)}</span>
+                    <span class="font-extrabold text-sm">${esc(g.name)}</span>${g.speciesList && g.speciesList.length > 1 ? `<span class="text-[10px] text-indigo-600 dark:text-indigo-300 font-semibold">(${esc(g.speciesList.join(", "))})</span>` : ""}
                     ${g.dbEntry ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900">${esc(g.dbEntry.tier)}</span>` : ''}
                     <span class="text-[11px] text-slate-500 dark:text-slate-400">보관 ${g.annotated.length} / DB 권장 ${g.keepLimit}마리</span>
                   </div>
@@ -743,6 +797,9 @@
                   ${visibleItems.map((it) => {
                     const tags = [];
                     if (it.lucky) tags.push('<span class="px-1.5 py-0.5 rounded bg-amber-400 text-amber-950 text-[10px] font-bold">반짝</span>');
+                    if (it.shiny) tags.push('<span class="px-1.5 py-0.5 rounded bg-cyan-400 text-cyan-950 text-[10px] font-bold">✨이로치</span>');
+                    if (it.specialBg) tags.push('<span class="px-1.5 py-0.5 rounded bg-violet-600 text-white text-[10px] font-bold">스페셜 배경</span>');
+                    if (it.costume) tags.push('<span class="px-1.5 py-0.5 rounded bg-fuchsia-600 text-white text-[10px] font-bold">코스튬</span>');
                     if (it.xxl) tags.push('<span class="px-1.5 py-0.5 rounded bg-slate-300 dark:bg-slate-700 text-[10px] font-bold">XXL</span>');
                     if (it.shadow) tags.push('<span class="px-1.5 py-0.5 rounded bg-purple-600 text-white text-[10px] font-bold">그림자</span>');
                     if (it.mega) tags.push('<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold">메가</span>');
@@ -759,7 +816,7 @@
                         <div class="space-y-1 min-w-0">
                           <div class="flex flex-wrap items-center gap-1.5">
                             ${statusBadge}
-                            <span class="font-bold">IV ${it.atk}/${it.def}/${it.hp} (${it.pct}%)</span>
+                            <span class="font-bold">${esc(it.name)} · IV ${it.atk}/${it.def}/${it.hp} (${it.pct}%)</span>
                             ${it.cp ? `<span class="text-[11px] text-slate-600 dark:text-slate-300 font-semibold">CP ${it.cp}</span>` : ''} <span class="text-[10px] text-slate-400 font-bold">(${it.score}점)</span>
                           </div>
                           ${tags.length ? `<div class="flex flex-wrap gap-1">${tags.join('')}</div>` : ''}
@@ -914,7 +971,7 @@
         alert('엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
         return;
       }
-      const headers = ['계정', '포켓몬이름', '공격IV', '방어IV', 'HPIV', 'CP', '반짝반짝', 'XXL', '그림자', '메가', '다이맥스', '레거시기술', '메모'];
+      const headers = ['계정', '포켓몬이름', '공격IV', '방어IV', 'HPIV', 'CP', '반짝반짝', '이로치', '스페셜배경', '코스튬', 'XXL', '그림자', '메가', '다이맥스', '레거시기술', '메모'];
       const rows = [headers];
       if (templateOnly) {
         rows.push([state.activeAccount || '본계정', '한카리아스', 15, 15, 14, 3962, 'N', 'N', 'N', 'Y', 'N', 'Y', '예시(삭제 가능)']);
@@ -929,6 +986,9 @@
               Number(p.hp ?? 0),
               p.cp ? Number(p.cp) : '',
               p.lucky ? 'Y' : 'N',
+              p.shiny ? 'Y' : 'N',
+              p.specialBg ? 'Y' : 'N',
+              p.costume ? 'Y' : 'N',
               p.xxl ? 'Y' : 'N',
               p.shadow ? 'Y' : 'N',
               p.mega ? 'Y' : 'N',
@@ -997,6 +1057,9 @@
               hp,
               cp,
               lucky: parseBoolFlag(r['반짝반짝'] ?? r['반짝'] ?? r['lucky']),
+              shiny: parseBoolFlag(r['이로치'] ?? r['색이다른'] ?? r['shiny']),
+              specialBg: parseBoolFlag(r['스페셜배경'] ?? r['스페셜 배경'] ?? r['배경'] ?? r['specialBg']),
+              costume: parseBoolFlag(r['코스튬'] ?? r['costume']),
               xxl: parseBoolFlag(r['XXL'] ?? r['xxl']),
               shadow: parseBoolFlag(r['그림자'] ?? r['shadow']),
               mega: parseBoolFlag(r['메가'] ?? r['mega']),
@@ -1102,6 +1165,9 @@
         hp: Math.max(0, Math.min(15, Number($('bag-hp').value || 0))),
         cp: $('bag-cp').value ? Number($('bag-cp').value) : null,
         lucky: $('bag-lucky').checked,
+        shiny: $('bag-shiny').checked,
+        specialBg: $('bag-bg').checked,
+        costume: $('bag-costume').checked,
         xxl: $('bag-xxl').checked,
         shadow: $('bag-shadow').checked,
         mega: $('bag-mega').checked,
