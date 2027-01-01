@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>포켓몬 GO 박스 정리기 (Auto v25)</title>
+  <title>포켓몬 GO 박스 정리기 (Auto v26)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -517,26 +517,74 @@
 
     function evaluatePurposes(p, dbEntry) {
       const purposes = [];
+      const atk = Number(p.atk || 0);
+      const def = Number(p.def || 0);
+      const hp = Number(p.hp || 0);
       const pct = ivPercent(p);
-      const isPvpIv = p.atk <= 3 && p.def >= 12 && p.hp >= 12;
+      // 슈퍼/하이퍼리그 적합한 저공·고방체 기준: 공격 ≤ 6 이면서 방어·HP가 높을 것
+      const isStrongPvpIv = atk <= 3 && def >= 12 && hp >= 12;
+      const isDecentPvpIv = atk <= 6 && def >= 11 && hp >= 11;
+      const isPvpIv = isStrongPvpIv || isDecentPvpIv;
+      const isRaidIv = (pct >= 82 && atk >= 13) || pct >= 89;
+
       if (isGymEligible(p.name, dbEntry)) purposes.push('체육관용');
       if (dbEntry) {
         if (dbEntry.raidTier === 'S' || dbEntry.raidTier === 'A') {
-          if (pct >= 80 || p.shadow || p.mega || p.dynamax) purposes.push('레이드용');
+          if (isRaidIv || p.shadow || p.mega || p.dynamax) purposes.push('레이드용');
         }
         const leagues = Array.isArray(dbEntry.pvpLeagues) ? dbEntry.pvpLeagues : [];
         if (leagues.length) {
-          if (leagues.includes('슈퍼리그') && (isPvpIv || (p.cp && p.cp <= 1500))) purposes.push('PvP 슈퍼리그');
-          if (leagues.includes('하이퍼리그') && (isPvpIv || (p.cp && p.cp > 1500 && p.cp <= 2500))) purposes.push('PvP 하이퍼리그');
-          if (leagues.includes('마스터리그') && pct >= 90) purposes.push('PvP 마스터리그');
-          if (!purposes.some((x) => x.startsWith('PvP'))) purposes.push('PvP ' + leagues.join('/'));
+          // 15/12/11 같은 고공·저내구 개체는 CP가 낮아도 슈퍼/하이퍼리그 부적합하므로 제외
+          if (leagues.includes('슈퍼리그') && isPvpIv && (!p.cp || Number(p.cp) <= 1500)) {
+            purposes.push('PvP 슈퍼리그');
+          }
+          if (leagues.includes('하이퍼리그') && isPvpIv && (!p.cp || Number(p.cp) <= 2500)) {
+            purposes.push('PvP 하이퍼리그');
+          }
+          if (leagues.includes('마스터리그') && pct >= 90 && atk >= 14) {
+            purposes.push('PvP 마스터리그');
+          }
         }
       } else {
-        if (pct >= 88) purposes.push('레이드/마스터 후보');
-        if (isPvpIv) purposes.push('PvP(슈퍼/하이퍼) 후보');
+        if (isRaidIv) purposes.push('레이드용');
+        else if (isStrongPvpIv) purposes.push('PvP 후보');
       }
-      if (!purposes.length) purposes.push('보관/도감용');
+      if (p.shiny) purposes.push('이로치 소장');
+      if (p.specialBg) purposes.push('배경 소장');
+      if (p.costume) purposes.push('코스튬 소장');
+      if (p.xxl) purposes.push('쇼케이스용');
       return purposes;
+    }
+
+    function computeSpecialBonus(p, dbEntry) {
+      let bonus = 0;
+      const pct = ivPercent(p);
+      if (p.legacy) bonus += 25;
+      if (p.mega) bonus += 22;
+      if (p.dynamax) bonus += 18;
+      if (p.lucky) bonus += 16;
+      if (p.shadow) {
+        if (!dbEntry || dbEntry.shadowUseful || pct >= 70) bonus += 18;
+        else bonus += 8;
+      }
+      if (p.shiny) bonus += 12;
+      if (p.specialBg) bonus += 14;
+      if (p.costume) bonus += 10;
+      if (p.xxl) bonus += 10;
+      return bonus;
+    }
+
+    function computePvpScore(p, dbEntry) {
+      const atk = Number(p.atk || 0);
+      const def = Number(p.def || 0);
+      const hp = Number(p.hp || 0);
+      // 슈퍼/하이퍼리그: 공격이 낮을수록(0에 가까울수록) 유리, 방어·HP는 높을수록 유리
+      // 5/15/15 = (10*2.8) + (30*1.9) = 85.0  >  6/15/15 = (9*2.8) + (30*1.9) = 82.2
+      let score = (15 - atk) * 2.8 + (def + hp) * 1.9;
+      if (atk <= 1 && def >= 13 && hp >= 13) score += 10;
+      else if (atk <= 3 && def >= 12 && hp >= 12) score += 5;
+      score += computeSpecialBonus(p, dbEntry);
+      return Math.round(score * 10) / 10;
     }
 
     function computeKeepScore(p, dbEntry) {
@@ -552,50 +600,30 @@
       const hasGLorUL = leagues.includes('슈퍼리그') || leagues.includes('하이퍼리그');
       const isPvpPrimary = hasGLorUL && !isRaidTop;
 
-      let score = 0;
-
       if (isPvpPrimary) {
-        // 슈퍼리그/하이퍼리그 전용: 최대 CP 제한 내 스탯 프로덕트 효율 근사
-        // 공격 IV가 낮을수록(0에 가까울수록) CP 상승폭이 작아 레벨을 더 올릴 수 있어 유리
-        // 방어·HP는 15에 가까울수록 내구력이 높아짐
-        const atkPenalty = (15 - atk) * 2.8;   // 0공격=+42, 1공격=+39.2, 15공격=0
-        const bulkScore = (def + hp) * 1.9;    // 15/15=+57, 13/13=+49.4
-        score = atkPenalty + bulkScore;
-        if (atk <= 1 && def >= 13 && hp >= 13) score += 10;
-        else if (atk <= 3 && def >= 12 && hp >= 12) score += 5;
-      } else if (isRaidTop) {
-        // 레이드 S/A: 15/15/15 > 15/14/13 > 14/15/15 > 14/14/14 > 15/12/12 > 13/15/14 순서
-        score = pct + atk * 1.0;
+        return computePvpScore(p, dbEntry);
+      }
+
+      let score = pct;
+      if (isRaidTop) {
+        score += atk * 1.0;
         if (atk === 15 && totalIv >= 42) score += 6;
         else if (atk === 14) score += 1;
         else if (atk <= 13) score -= 8;
-        // 레이드 겸 PvP 포켓몬이면 저공 고방체 PvP 특화 개체도 보호
-        if (hasGLorUL) {
-          if (atk <= 1 && def >= 13 && hp >= 13) score += 28;
-          else if (atk <= 3 && def >= 12 && hp >= 12) score += 18;
-        }
       } else if (isGym) {
-        score = pct + (def + hp) * 0.35;
+        score += (def + hp) * 0.35;
       } else {
-        score = pct + atk * 0.3;
+        score += atk * 0.3;
       }
 
-      // 3) 특수 개체 / 육성 가치 가중치
-      if (p.legacy) score += 25;
-      if (p.mega) score += 22;
-      if (p.dynamax) score += 18;
-      if (p.lucky) score += 16;
-      if (p.shadow) {
-        if (!dbEntry || dbEntry.shadowUseful || pct >= 70) score += 18;
-        else score += 8;
-      }
-      if (p.shiny) score += 12;
-      if (p.specialBg) score += 14;
-      if (p.costume) score += 10;
-      if (p.xxl) score += 10;
+      score += computeSpecialBonus(p, dbEntry);
+      if (p.cp) score += Math.min(5, Number(p.cp) / 1000);
 
-      // 4) CP 보너스 (PvP 전용은 제한 CP 초과 방지를 위해 CP 보너스 제외)
-      if (p.cp && !isPvpPrimary) score += Math.min(5, Number(p.cp) / 1000);
+      // 레이드 S/A 겸 PvP(슈퍼/하이퍼) 포켓몬은 저공·고방체(공격 ≤ 6, 방/체 ≥ 11)일 때 PvP 점수와 비교해 더 높은 가치 반영
+      if (isRaidTop && hasGLorUL && atk <= 6 && def >= 11 && hp >= 11) {
+        const pvpSc = computePvpScore(p, dbEntry);
+        if (pvpSc > score) score = pvpSc;
+      }
 
       return Math.round(score * 10) / 10;
     }
@@ -841,7 +869,7 @@
         groupEntries.push({ name, speciesList, fullChain: getFullEvoChain(name, dbEntry), dbEntry, keepLimit, annotated, transferCnt, maxPct });
       });
 
-      $('bag-summary').textContent = `보관 ${bag.length}마리 · 남김 ${totalKeep} · 버릴 후보 ${totalTransfer}`;
+      $('bag-summary').innerHTML = `<span class="whitespace-nowrap">보관 ${bag.length}마리</span> · <span class="whitespace-nowrap">남김 ${totalKeep}</span> · <span class="whitespace-nowrap">버릴 후보 ${totalTransfer}</span>`;
 
       // 첫 화면에서는 목록 숨김 (검색어 입력 또는 필터/전체 펼치기 선택 시만 표시)
       const hasActiveView = Boolean(q) || state.bagMode !== 'HIDDEN';
