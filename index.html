@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>포켓몬 GO 박스 정리기 (Auto v22)</title>
+  <title>포켓몬 GO 박스 정리기 (Auto v23)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -822,7 +822,26 @@
                         <div class="space-y-1 min-w-0">
                           <div class="flex flex-wrap items-center gap-1.5">
                             ${statusBadge}
-                            <span class="font-bold">${esc(it.name)} · IV ${it.atk}/${it.def}/${it.hp} (${it.pct}%)</span>
+                            ${(() => {
+                      const isMatch = q && (
+                        String(it.name || '').toLowerCase().includes(q)
+                        || String(it.memo || '').toLowerCase().includes(q)
+                        || (Array.isArray(it.purposes) && it.purposes.some((pr) => pr.toLowerCase().includes(q)))
+                        || (it.specialBg && ('스페셜 배경'.includes(q) || '배경'.includes(q)))
+                        || (it.costume && '코스튬'.includes(q))
+                        || (it.shiny && '이로치'.includes(q))
+                      );
+                      let stageBadge = '';
+                      if (g.dbEntry && Array.isArray(g.dbEntry.evoFamily) && g.dbEntry.evoFamily.length > 1) {
+                        const fam = g.dbEntry.evoFamily;
+                        const sIdx = fam.indexOf(it.name.trim());
+                        if (sIdx === 0) stageBadge = '<span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-bold">진화전</span> ';
+                        else if (sIdx === fam.length - 1) stageBadge = '<span class="px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-200 text-[10px] font-bold">최종</span> ';
+                        else if (sIdx > 0) stageBadge = '<span class="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900/60 text-sky-700 dark:text-sky-200 text-[10px] font-bold">중간</span> ';
+                      }
+                      const matchBadge = isMatch ? '<span class="px-1.5 py-0.5 rounded bg-amber-300 text-amber-950 text-[10px] font-extrabold">검색일치</span> ' : '';
+                      return `${matchBadge}${stageBadge}<span class="font-bold${isMatch ? ' underline decoration-amber-400 decoration-2' : ''}">${esc(it.name)} · IV ${it.atk}/${it.def}/${it.hp} (${it.pct}%)</span>`;
+                    })()}
                             ${it.cp ? `<span class="text-[11px] text-slate-600 dark:text-slate-300 font-semibold">CP ${it.cp}</span>` : ''} <span class="text-[10px] text-slate-400 font-bold">(${it.score}점)</span>
                           </div>
                           ${tags.length ? `<div class="flex flex-wrap gap-1">${tags.join('')}</div>` : ''}
