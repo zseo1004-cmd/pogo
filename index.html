@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>포켓몬 GO 박스 정리기 (Auto v20)</title>
+  <title>포켓몬 GO 박스 정리기 (Auto v21)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -546,32 +546,38 @@
       const totalIv = atk + def + hp;
       const pct = ivPercent(p); // 0 ~ 100
 
-      // 1) 역할별 IV 기본 점수
-      // 레이드 S/A: 15/15/15 > 15/14/13 > 14/15/15 > 14/14/14 > 15/12/12 > 13/15/14 순서
       const isGym = isGymEligible(p.name, dbEntry);
       const isRaidTop = Boolean(dbEntry && (dbEntry.raidTier === 'S' || dbEntry.raidTier === 'A'));
-      const hasGLorUL = Boolean(
-        dbEntry && Array.isArray(dbEntry.pvpLeagues) &&
-        (dbEntry.pvpLeagues.includes('슈퍼리그') || dbEntry.pvpLeagues.includes('하이퍼리그'))
-      );
+      const leagues = (dbEntry && Array.isArray(dbEntry.pvpLeagues)) ? dbEntry.pvpLeagues : [];
+      const hasGLorUL = leagues.includes('슈퍼리그') || leagues.includes('하이퍼리그');
+      const isPvpPrimary = hasGLorUL && !isRaidTop;
 
-      let score = pct; // 기본 IV% (0~100)
+      let score = 0;
 
-      if (isRaidTop) {
-        score += atk * 1.0;
+      if (isPvpPrimary) {
+        // 슈퍼리그/하이퍼리그 전용: 최대 CP 제한 내 스탯 프로덕트 효율 근사
+        // 공격 IV가 낮을수록(0에 가까울수록) CP 상승폭이 작아 레벨을 더 올릴 수 있어 유리
+        // 방어·HP는 15에 가까울수록 내구력이 높아짐
+        const atkPenalty = (15 - atk) * 2.8;   // 0공격=+42, 1공격=+39.2, 15공격=0
+        const bulkScore = (def + hp) * 1.9;    // 15/15=+57, 13/13=+49.4
+        score = atkPenalty + bulkScore;
+        if (atk <= 1 && def >= 13 && hp >= 13) score += 10;
+        else if (atk <= 3 && def >= 12 && hp >= 12) score += 5;
+      } else if (isRaidTop) {
+        // 레이드 S/A: 15/15/15 > 15/14/13 > 14/15/15 > 14/14/14 > 15/12/12 > 13/15/14 순서
+        score = pct + atk * 1.0;
         if (atk === 15 && totalIv >= 42) score += 6;
         else if (atk === 14) score += 1;
         else if (atk <= 13) score -= 8;
+        // 레이드 겸 PvP 포켓몬이면 저공 고방체 PvP 특화 개체도 보호
+        if (hasGLorUL) {
+          if (atk <= 1 && def >= 13 && hp >= 13) score += 28;
+          else if (atk <= 3 && def >= 12 && hp >= 12) score += 18;
+        }
       } else if (isGym) {
-        score += (def + hp) * 0.35;
+        score = pct + (def + hp) * 0.35;
       } else {
-        score += atk * 0.3;
-      }
-
-      // 2) PvP(슈퍼/하이퍼리그) 특화 IV 보너스 (저공 + 고방체)
-      if (hasGLorUL) {
-        if (atk <= 1 && def >= 13 && hp >= 13) score += 28;
-        else if (atk <= 3 && def >= 12 && hp >= 12) score += 18;
+        score = pct + atk * 0.3;
       }
 
       // 3) 특수 개체 / 육성 가치 가중치
@@ -588,8 +594,8 @@
       if (p.costume) score += 10;
       if (p.xxl) score += 10;
 
-      // 4) CP 보너스 (최대 +5점)
-      if (p.cp) score += Math.min(5, Number(p.cp) / 1000);
+      // 4) CP 보너스 (PvP 전용은 제한 CP 초과 방지를 위해 CP 보너스 제외)
+      if (p.cp && !isPvpPrimary) score += Math.min(5, Number(p.cp) / 1000);
 
       return Math.round(score * 10) / 10;
     }
@@ -963,7 +969,7 @@
     
     function parseBoolFlag(val) {
       const s = String(val ?? '').trim().toUpperCase();
-      return ['Y', 'YES', 'O', '1', 'TRUE', '있음', '체크', '예', '★'].includes(s);
+      return ['Y', 'YES', 'O', '0', 'ㅇ', '○', '●', '1', 'TRUE', '있음', '체크', '예', '★'].includes(s);
     }
 
     function exportBagToExcel(templateOnly = false) {
@@ -1040,7 +1046,11 @@
           }
           let addedCount = 0;
           rows.forEach((r) => {
-            const name = String(r['포켓몬이름'] || r['이름'] || r['name'] || '').trim();
+            // 키 앞뒤 공백 제거 대응
+            const normRow = {};
+            Object.keys(r).forEach((k) => { normRow[String(k).replace(/\s+/g, '')] = r[k]; });
+            const rawName = normRow['포켓몬이름'] ?? normRow['이름'] ?? normRow['포켓몬'] ?? normRow['name'] ?? '';
+            const name = String(rawName).trim();
             if (!name) return;
             const acc = String(r['계정'] || r['account'] || state.activeAccount || '본계정').trim() || '본계정';
             if (!state.accounts[acc]) state.accounts[acc] = [];
