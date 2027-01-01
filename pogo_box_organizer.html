@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>포켓몬 GO 박스 정리기 (Auto v23)</title>
+  <title>포켓몬 GO 박스 정리기 (Auto v24)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -688,31 +688,111 @@
       const q = ($('bag-search').value || '').trim().toLowerCase();
       const sortMode = $('bag-sort').value || 'transfer_desc';
 
-      function resolveFamilyKey(name, dbEntry) {
-        if (dbEntry && Array.isArray(dbEntry.evoFamily) && dbEntry.evoFamily.length) {
-          const sortedFam = [...dbEntry.evoFamily].map(String).sort((a, b) => a.localeCompare(b, 'ko'));
-          return 'fam:' + sortedFam.join('|');
+      function getFullEvoChain(name, dbEntry) {
+        const preMap = (state.db && state.db.preEvoMap) ? state.db.preEvoMap : {};
+        const visited = new Set();
+        const seed = String(name || '').trim();
+        if (!seed) return [];
+
+        // Build adjacency graph using BOTH evoFamily and preEvoMap bidirectionally
+        const adj = {};
+        const addEdge = (a, b) => {
+          const sa = String(a || '').trim();
+          const sb = String(b || '').trim();
+          if (!sa || !sb || sa === sb) return;
+          if (!adj[sa]) adj[sa] = new Set();
+          if (!adj[sb]) adj[sb] = new Set();
+          adj[sa].add(sb);
+          adj[sb].add(sa);
+        };
+
+        // 1) Seed from preEvoMap (pre -> final or pre -> next)
+        Object.keys(preMap).forEach((preName) => {
+          addEdge(preName, preMap[preName]);
+        });
+
+        // 2) Seed from dbEntry.evoFamily if present
+        if (dbEntry && Array.isArray(dbEntry.evoFamily)) {
+          for (let i = 0; i < dbEntry.evoFamily.length; i++) {
+            for (let j = i + 1; j < dbEntry.evoFamily.length; j++) {
+              addEdge(dbEntry.evoFamily[i], dbEntry.evoFamily[j]);
+            }
+          }
         }
-        return 'name:' + name.trim();
+
+        // 3) BFS from seed to collect entire connected evolution component
+        const queue = [seed];
+        visited.add(seed);
+        while (queue.length > 0) {
+          const cur = queue.shift();
+          const curEntry = findDbEntry(cur);
+          if (curEntry && Array.isArray(curEntry.evoFamily)) {
+            curEntry.evoFamily.forEach((fn) => {
+              const sfn = String(fn || '').trim();
+              if (sfn && !visited.has(sfn)) {
+                visited.add(sfn);
+                queue.push(sfn);
+              }
+            });
+          }
+          if (adj[cur]) {
+            adj[cur].forEach((nb) => {
+              if (!visited.has(nb)) {
+                visited.add(nb);
+                queue.push(nb);
+              }
+            });
+          }
+        }
+
+        // Sort chain from pre-evo -> final using dex number (fallback: keepCount/preEvoMap)
+        const chain = [...visited];
+        chain.sort((a, b) => {
+          const aIsPreOfB = preMap[a] === b;
+          const bIsPreOfA = preMap[b] === a;
+          if (aIsPreOfB && !bIsPreOfA) return -1;
+          if (bIsPreOfA && !aIsPreOfB) return 1;
+          const ea = findDbEntry(a);
+          const eb = findDbEntry(b);
+          const da = ea && ea.dex ? Number(ea.dex) : 9999;
+          const dbNum = eb && eb.dex ? Number(eb.dex) : 9999;
+          if (da !== dbNum) return da - dbNum;
+          return a.localeCompare(b, 'ko');
+        });
+        return chain;
+      }
+
+      function resolveFamilyKey(name, dbEntry) {
+        const chain = getFullEvoChain(name, dbEntry);
+        if (chain.length > 1) {
+          return 'fam:' + [...chain].sort((a, b) => a.localeCompare(b, 'ko')).join('|');
+        }
+        return 'name:' + String(name || '').trim();
       }
 
       function resolveFamilyLeaderName(name, dbEntry) {
-        if (dbEntry && Array.isArray(dbEntry.evoFamily) && dbEntry.evoFamily.length) {
-          let best = name.trim();
-          let bestKeep = -1;
-          dbEntry.evoFamily.forEach((fn) => {
-            const fe = findDbEntry(fn);
-            const k = fe ? (Number(fe.keepCount) || 0) : 0;
-            const hasNoAfter = !fe || !Array.isArray(fe.evoAfter) || fe.evoAfter.length === 0;
-            const rankVal = k * 10 + (hasNoAfter ? 5 : 0);
-            if (rankVal > bestKeep) {
-              bestKeep = rankVal;
-              best = fn;
-            }
-          });
-          return best;
-        }
-        return name.trim();
+        const preMap = (state.db && state.db.preEvoMap) ? state.db.preEvoMap : {};
+        const chain = getFullEvoChain(name, dbEntry);
+        if (!chain.length) return String(name || '').trim();
+
+        // Filter candidates that are NOT listed as pre-evolution of someone else in the chain
+        const terminals = chain.filter((c) => !preMap[c] || !chain.includes(preMap[c]));
+        const pool = terminals.length ? terminals : chain;
+
+        // Among terminal evolutions, pick highest keepCount, then highest dex number
+        let best = pool[pool.length - 1];
+        let bestScore = -1;
+        pool.forEach((fn) => {
+          const fe = findDbEntry(fn);
+          const keep = fe ? (Number(fe.keepCount) || 0) : 0;
+          const dex = fe && fe.dex ? Number(fe.dex) : 0;
+          const s = keep * 10000 + dex;
+          if (s > bestScore) {
+            bestScore = s;
+            best = fn;
+          }
+        });
+        return best;
       }
 
       const groups = {};
@@ -758,7 +838,7 @@
         const transferCnt = annotated.filter((x) => !x.isKeep).length;
         const maxPct = Math.max(...annotated.map((x) => x.pct), 0);
         const speciesList = [...new Set(grp.items.map((x) => x.name.trim()))];
-        groupEntries.push({ name, speciesList, dbEntry, keepLimit, annotated, transferCnt, maxPct });
+        groupEntries.push({ name, speciesList, fullChain: getFullEvoChain(name, dbEntry), dbEntry, keepLimit, annotated, transferCnt, maxPct });
       });
 
       $('bag-summary').textContent = `보관 ${bag.length}마리 · 남김 ${totalKeep} · 버릴 후보 ${totalTransfer}`;
@@ -793,7 +873,7 @@
               <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
                 <div class="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="font-extrabold text-sm">${esc(g.name)}</span>${(g.dbEntry && Array.isArray(g.dbEntry.evoFamily) && g.dbEntry.evoFamily.length > 1) ? `<span class="text-[10px] text-indigo-600 dark:text-indigo-300 font-semibold">[${esc(g.dbEntry.evoFamily.join(" → "))}]</span>` : (g.speciesList && g.speciesList.length > 1 ? `<span class="text-[10px] text-indigo-600 dark:text-indigo-300 font-semibold">(${esc(g.speciesList.join(", "))})</span>` : "")}
+                    <span class="font-extrabold text-sm">${esc(g.name)}</span>${(g.fullChain && g.fullChain.length > 1) ? `<span class="text-[10px] text-indigo-600 dark:text-indigo-300 font-semibold">[${esc(g.fullChain.join(" → "))}]</span>` : (g.speciesList && g.speciesList.length > 1 ? `<span class="text-[10px] text-indigo-600 dark:text-indigo-300 font-semibold">(${esc(g.speciesList.join(", "))})</span>` : "")}
                     ${g.dbEntry ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900">${esc(g.dbEntry.tier)}</span>` : ''}
                     <span class="text-[11px] text-slate-500 dark:text-slate-400">보관 ${g.annotated.length} / DB 권장 ${g.keepLimit}마리</span>
                   </div>
@@ -832,8 +912,8 @@
                         || (it.shiny && '이로치'.includes(q))
                       );
                       let stageBadge = '';
-                      if (g.dbEntry && Array.isArray(g.dbEntry.evoFamily) && g.dbEntry.evoFamily.length > 1) {
-                        const fam = g.dbEntry.evoFamily;
+                      const fam = (Array.isArray(g.fullChain) && g.fullChain.length > 1) ? g.fullChain : ((g.dbEntry && Array.isArray(g.dbEntry.evoFamily)) ? g.dbEntry.evoFamily : []);
+                      if (fam.length > 1) {
                         const sIdx = fam.indexOf(it.name.trim());
                         if (sIdx === 0) stageBadge = '<span class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-bold">진화전</span> ';
                         else if (sIdx === fam.length - 1) stageBadge = '<span class="px-1.5 py-0.5 rounded bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-200 text-[10px] font-bold">최종</span> ';
