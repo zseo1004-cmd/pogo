@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>포켓몬 GO 박스 정리기 (Auto v24)</title>
+  <title>포켓몬 GO 박스 정리기 (Auto v25)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -854,9 +854,20 @@
         if (state.bagMode === 'TRANSFER' && g.transferCnt === 0) return false;
         if (state.bagMode === 'OVER' && g.annotated.length <= g.keepLimit) return false;
         if (q) {
-          const hit = g.name.toLowerCase().includes(q)
-            || g.annotated.some((it) => it.purposes.some((pp) => pp.toLowerCase().includes(q)) || (it.memo || '').toLowerCase().includes(q) || (it.specialBg && ('스페셜 배경'.includes(q) || '배경'.includes(q))) || (it.costume && '코스튬'.includes(q)) || (it.shiny && '이로치'.includes(q)));
-          if (!hit) return false;
+          const leaderHit = g.name.toLowerCase().includes(q);
+          const chainHit = Array.isArray(g.fullChain) && g.fullChain.some((fn) => String(fn).toLowerCase().includes(q));
+          const speciesHit = Array.isArray(g.speciesList) && g.speciesList.some((sn) => String(sn).toLowerCase().includes(q));
+          const roleHit = g.dbEntry && String(g.dbEntry.role || '').toLowerCase().includes(q);
+          const pvpHit = g.dbEntry && Array.isArray(g.dbEntry.pvpLeagues) && g.dbEntry.pvpLeagues.some((lg) => String(lg).toLowerCase().includes(q));
+          const itemHit = g.annotated.some((it) =>
+            String(it.name || '').toLowerCase().includes(q)
+            || (Array.isArray(it.purposes) && it.purposes.some((pp) => pp.toLowerCase().includes(q)))
+            || String(it.memo || '').toLowerCase().includes(q)
+            || (it.specialBg && ('스페셜 배경'.includes(q) || '배경'.includes(q)))
+            || (it.costume && '코스튬'.includes(q))
+            || (it.shiny && '이로치'.includes(q))
+          );
+          if (!(leaderHit || chainHit || speciesHit || roleHit || pvpHit || itemHit)) return false;
         }
         return true;
       });
