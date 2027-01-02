@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>포켓몬 GO 박스 정리기 (Auto v28)</title>
+  <title>포켓몬 GO 박스 정리기 (Auto v29)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -138,8 +138,8 @@
 
       <!-- 검색/필터/정렬 (첫 화면에서는 목록 숨김, 검색·필터·전체보기 시 표시) -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div id="bag-summary" class="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0">보관 0마리 · 남김 0 · 버릴 후보 0</div>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+          <div id="bag-summary" class="w-full sm:w-auto flex flex-nowrap items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap overflow-x-auto">보관 0마리 · 남김 0 · 버릴 후보 0</div>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" id="bag-filter-transfer" class="px-2.5 py-1 rounded-lg font-bold bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200">버릴 후보만</button>
             <button type="button" id="bag-filter-over" class="px-2.5 py-1 rounded-lg font-bold bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">권장초과만</button>
@@ -869,11 +869,31 @@
         const dbEntry = grp.leaderEntry;
         const keepLimit = resolveKeepLimit(name, dbEntry);
 
+        const chainNames = getFullEvoChain(name, dbEntry);
+        const mergedLeagues = [...new Set(
+          chainNames.flatMap((cn) => {
+            const ce = findDbEntry(cn);
+            return (ce && Array.isArray(ce.pvpLeagues)) ? ce.pvpLeagues : [];
+          })
+        )];
+        const rankOrder = { S: 4, A: 3, B: 2, C: 1 };
+        let bestRaidTier = dbEntry ? (dbEntry.raidTier || '') : '';
+        chainNames.forEach((cn) => {
+          const ce = findDbEntry(cn);
+          if (ce && ce.raidTier && (rankOrder[ce.raidTier] || 0) > (rankOrder[bestRaidTier] || 0)) {
+            bestRaidTier = ce.raidTier;
+          }
+        });
         const ranked = grp.items.map((p) => {
-          const itemDb = findDbEntry(p.name) || dbEntry;
+          const rawDb = findDbEntry(p.name) || dbEntry || {};
+          const mergedDb = {
+            ...rawDb,
+            pvpLeagues: mergedLeagues.length ? mergedLeagues : (Array.isArray(rawDb.pvpLeagues) ? rawDb.pvpLeagues : []),
+            raidTier: bestRaidTier || rawDb.raidTier || ''
+          };
           const pct = ivPercent(p);
-          const score = computeKeepScore(p, itemDb);
-          const purposes = evaluatePurposes(p, itemDb);
+          const score = computeKeepScore(p, mergedDb);
+          const purposes = evaluatePurposes(p, mergedDb);
           return { ...p, pct, score, purposes };
         }).sort((a, b) => b.score - a.score || ((b.def + b.hp - b.atk) - (a.def + a.hp - a.atk)));
 
