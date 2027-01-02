@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>포켓몬 GO 박스 정리기 (Auto v27)</title>
+  <title>포켓몬 GO 박스 정리기 (Auto v28)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -139,7 +139,7 @@
       <!-- 검색/필터/정렬 (첫 화면에서는 목록 숨김, 검색·필터·전체보기 시 표시) -->
       <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2.5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div id="bag-summary" class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">보관 0마리 · 남김 0 · 버릴 후보 0</div>
+          <div id="bag-summary" class="flex items-center gap-1.5 font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0">보관 0마리 · 남김 0 · 버릴 후보 0</div>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" id="bag-filter-transfer" class="px-2.5 py-1 rounded-lg font-bold bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200">버릴 후보만</button>
             <button type="button" id="bag-filter-over" class="px-2.5 py-1 rounded-lg font-bold bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200">권장초과만</button>
@@ -575,19 +575,6 @@
       return bonus;
     }
 
-    function computePvpScore(p, dbEntry) {
-      const atk = Number(p.atk || 0);
-      const def = Number(p.def || 0);
-      const hp = Number(p.hp || 0);
-      // 슈퍼/하이퍼리그: 공격이 낮을수록(0에 가까울수록) 유리, 방어·HP는 높을수록 유리
-      // 5/15/15 = (10*2.8) + (30*1.9) = 85.0  >  6/15/15 = (9*2.8) + (30*1.9) = 82.2
-      let score = (15 - atk) * 2.8 + (def + hp) * 1.9;
-      if (atk <= 1 && def >= 13 && hp >= 13) score += 10;
-      else if (atk <= 3 && def >= 12 && hp >= 12) score += 5;
-      score += computeSpecialBonus(p, dbEntry);
-      return Math.round(score * 10) / 10;
-    }
-
     function computeSpecialBonus(p, dbEntry) {
       let bonus = 0;
       const pct = ivPercent(p);
@@ -611,7 +598,7 @@
       const def = Number(p.def || 0);
       const hp = Number(p.hp || 0);
       // 슈퍼/하이퍼리그: 공격이 낮을수록 유리, 방어·HP는 높을수록 유리
-      // 5/15/15 (85.0) > 6/15/15 (82.2)
+      // 예: 5/15/15 (85.0) > 6/15/15 (82.2)
       let score = (15 - atk) * 2.8 + (def + hp) * 1.9;
       if (atk <= 1 && def >= 13 && hp >= 13) score += 10;
       else if (atk <= 3 && def >= 12 && hp >= 12) score += 5;
@@ -636,11 +623,11 @@
         return computePvpScore(p, dbEntry);
       }
 
-      // 슈퍼/하이퍼리그 대상 포켓몬이면서 레이드 S/A 겸용인 경우:
-      // 저공·고방체(공격 ≤ 7) 구간에서는 PvP 점수를 우선 사용해 5/15/15 > 6/15/15 보장
-      if (hasGLorUL && atk <= 7) {
+      // 저공·고방체(공격 <= 8, 방어·HP >= 12) 개체는 PvP 점수를 그대로 반영해
+      // 개구마르/개굴닌자 라인에서 5/15/15가 6/15/15보다 항상 앞서도록 보장
+      if (hasGLorUL && atk <= 8 && def >= 12 && hp >= 12) {
         const pvpSc = computePvpScore(p, dbEntry);
-        let raidSc = pct + (atk >= 14 ? 6 : -8) + computeSpecialBonus(p, dbEntry);
+        const raidSc = pct + (atk >= 14 ? 6 : -8) + computeSpecialBonus(p, dbEntry);
         return Math.max(pvpSc, Math.round(raidSc * 10) / 10);
       }
 
@@ -888,7 +875,7 @@
           const score = computeKeepScore(p, itemDb);
           const purposes = evaluatePurposes(p, itemDb);
           return { ...p, pct, score, purposes };
-        }).sort((a, b) => b.score - a.score);
+        }).sort((a, b) => b.score - a.score || ((b.def + b.hp - b.atk) - (a.def + a.hp - a.atk)));
 
         const annotated = ranked.map((item, idx) => {
           const isKeep = idx < keepLimit;
@@ -903,7 +890,7 @@
         groupEntries.push({ name, speciesList, fullChain: getFullEvoChain(name, dbEntry), dbEntry, keepLimit, annotated, transferCnt, maxPct });
       });
 
-      $('bag-summary').innerHTML = `<span class="whitespace-nowrap">보관 ${bag.length}마리</span> · <span class="whitespace-nowrap">남김 ${totalKeep}</span> · <span class="whitespace-nowrap">버릴 후보 ${totalTransfer}</span>`;
+      $('bag-summary').innerHTML = `<span class="inline-flex items-center whitespace-nowrap">보관 ${bag.length}마리</span><span>·</span><span class="inline-flex items-center whitespace-nowrap">남김 ${totalKeep}</span><span>·</span><span class="inline-flex items-center whitespace-nowrap">버릴 후보 ${totalTransfer}</span>`;
 
       // 첫 화면에서는 목록 숨김 (검색어 입력 또는 필터/전체 펼치기 선택 시만 표시)
       const hasActiveView = Boolean(q) || state.bagMode !== 'HIDDEN';
