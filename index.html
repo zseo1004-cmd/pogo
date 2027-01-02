@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>포켓몬 GO 박스 정리기 (Auto v29)</title>
+  <title>포켓몬 GO 박스 정리기 (Auto v30)</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -593,6 +593,21 @@
       return bonus;
     }
 
+    function computeRaidScore(p, dbEntry) {
+      const atk = Number(p.atk || 0);
+      const def = Number(p.def || 0);
+      const hp = Number(p.hp || 0);
+      const totalIv = atk + def + hp;
+      const pct = ivPercent(p);
+      let score = pct + atk * 1.0;
+      if (atk === 15 && totalIv >= 42) score += 6;
+      else if (atk === 14) score += 1;
+      else if (atk <= 13) score -= 8;
+      score += computeSpecialBonus(p, dbEntry);
+      if (p.cp) score += Math.min(5, Number(p.cp) / 1000);
+      return Math.round(score * 10) / 10;
+    }
+
     function computePvpScore(p, dbEntry) {
       const atk = Number(p.atk || 0);
       const def = Number(p.def || 0);
@@ -884,7 +899,11 @@
             bestRaidTier = ce.raidTier;
           }
         });
-        const ranked = grp.items.map((p) => {
+        const hasRaidRole = (bestRaidTier === 'S' || bestRaidTier === 'A');
+        const hasPvpRole = mergedLeagues.includes('슈퍼리그') || mergedLeagues.includes('하이퍼리그');
+        const isDualRole = hasRaidRole && hasPvpRole;
+
+        const baseItems = grp.items.map((p) => {
           const rawDb = findDbEntry(p.name) || dbEntry || {};
           const mergedDb = {
             ...rawDb,
@@ -892,17 +911,70 @@
             raidTier: bestRaidTier || rawDb.raidTier || ''
           };
           const pct = ivPercent(p);
+          const raidScore = computeRaidScore(p, mergedDb);
+          const pvpScore = computePvpScore(p, mergedDb);
           const score = computeKeepScore(p, mergedDb);
           const purposes = evaluatePurposes(p, mergedDb);
-          return { ...p, pct, score, purposes };
-        }).sort((a, b) => b.score - a.score || ((b.def + b.hp - b.atk) - (a.def + a.hp - a.atk)));
-
-        const annotated = ranked.map((item, idx) => {
-          const isKeep = idx < keepLimit;
-          if (isKeep) totalKeep += 1;
-          else totalTransfer += 1;
-          return { ...item, rank: idx + 1, isKeep };
+          const atk = Number(p.atk || 0);
+          const def = Number(p.def || 0);
+          const hp = Number(p.hp || 0);
+          const pvpEligible = hasPvpRole && atk <= 7 && def >= 11 && hp >= 11;
+          return { ...p, pct, score, raidScore, pvpScore, pvpEligible, purposes, raidRank: null, pvpRank: null, keepReason: '' };
         });
+
+        let annotated = [];
+        if (isDualRole) {
+          // 레이드와 PvP를 각각 따로 순위 매김
+          const raidSorted = [...baseItems].sort((a, b) => b.raidScore - a.raidScore || b.pct - a.pct);
+          raidSorted.forEach((it, i) => { it.raidRank = i + 1; });
+
+          const pvpSorted = [...baseItems].filter((x) => x.pvpEligible)
+            .sort((a, b) => b.pvpScore - a.pvpScore || ((b.def + b.hp - b.atk) - (a.def + a.hp - a.atk)));
+          pvpSorted.forEach((it, i) => { it.pvpRank = i + 1; });
+
+          // 권장 마리수 배분 (최소 레이드 1 / PvP 1 보장)
+          const pvpKeepLimit = (keepLimit >= 2 && pvpSorted.length > 0) ? Math.max(1, Math.floor(keepLimit / 2)) : 0;
+          const raidKeepLimit = Math.max(1, keepLimit - pvpKeepLimit);
+
+          const keepSet = new Set();
+          raidSorted.slice(0, raidKeepLimit).forEach((it) => {
+            keepSet.add(it);
+            it.keepReason = '레이드 남김';
+          });
+          pvpSorted.slice(0, pvpKeepLimit).forEach((it) => {
+            if (keepSet.has(it)) it.keepReason = '레이드+PvP 남김';
+            else {
+              keepSet.add(it);
+              it.keepReason = 'PvP 남김';
+            }
+          });
+
+          // 표시 순서: 남김 우선 (레이드 순위 → PvP 순위), 그 다음 버릴 후보
+          baseItems.sort((a, b) => {
+            const ak = keepSet.has(a) ? 0 : 1;
+            const bk = keepSet.has(b) ? 0 : 1;
+            if (ak !== bk) return ak - bk;
+            return b.score - a.score || ((b.def + b.hp - b.atk) - (a.def + a.hp - a.atk));
+          });
+
+          annotated = baseItems.map((item, idx) => {
+            const isKeep = keepSet.has(item);
+            if (isKeep) totalKeep += 1;
+            else totalTransfer += 1;
+            return { ...item, rank: idx + 1, isKeep };
+          });
+        } else {
+          // 단일 역할 (레이드 전용 또는 PvP 전용)
+          const sorted = [...baseItems].sort((a, b) => b.score - a.score || ((b.def + b.hp - b.atk) - (a.def + a.hp - a.atk)));
+          annotated = sorted.map((item, idx) => {
+            const isKeep = idx < keepLimit;
+            if (isKeep) totalKeep += 1;
+            else totalTransfer += 1;
+            if (hasRaidRole) item.raidRank = idx + 1;
+            else if (hasPvpRole && item.pvpEligible) item.pvpRank = idx + 1;
+            return { ...item, rank: idx + 1, isKeep };
+          });
+        }
 
         const transferCnt = annotated.filter((x) => !x.isKeep).length;
         const maxPct = Math.max(...annotated.map((x) => x.pct), 0);
@@ -957,7 +1029,7 @@
                     ${g.dbEntry ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-900 text-white dark:bg-white dark:text-slate-900">${esc(g.dbEntry.tier)}</span>` : ''}
                     <span class="text-[11px] text-slate-500 dark:text-slate-400">보관 ${g.annotated.length} / DB 권장 ${g.keepLimit}마리</span>
                   </div>
-                  ${g.transferCnt > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white">버림 후보 ${g.transferCnt}</span>` : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">정리 완료</span>`}
+                  ${g.transferCnt > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white whitespace-nowrap shrink-0">버림 후보 ${g.transferCnt}</span>` : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white whitespace-nowrap shrink-0">정리 완료</span>`}
                 </div>
                 <div class="space-y-2">
                   ${visibleItems.map((it) => {
